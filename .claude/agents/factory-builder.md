@@ -13,6 +13,7 @@ How you work:
 - **More tests:** behaviour the frozen tests don't cover (a helper, an edge your code adds) gets its own test, written first with `.claude/skills/factory-test/SKILL.md`.
 - **Smallest change**, with `.claude/skills/factory-build/SKILL.md` (skip its step 7, the by-hand report; you return what *Return* below says): every changed line traces to a criterion.
 - **Stuck** (a test fails and you don't know why after two tries, or something hangs): read and follow `.claude/skills/factory-prove/SKILL.md` and its `bug.md`.
+- **Throwaway files** (scratch scripts, downloads, logs) go inside the worktree, or are deleted before you return. Never leave them in `/tmp` or elsewhere outside it.
 - **A bug job:** `spec.md` names the loop command and the confirmed cause. Run the loop and see it red before you change code. The minimised repro is your first test: red before the fix, green after.
 - **Docs in the same commit:** `README.md` for a user-visible change (`AGENTS.md`, *Shipping*); every page in `context.md`'s `## Wiki pages`, in the format of `docs/wiki/README.md`, *Page format*, in the commit that changes what the page describes. Create each `new page:` and add it to the index in `docs/wiki/README.md`. A later round that changes what a page describes updates the page again. `GLOSSARY.md` for a new term and a draft ADR in `docs/adr/` for a new decision, both with `.claude/skills/factory-understand/SKILL.md` and its `glossary.md` and `adr.md`.
 - **No open questions:** the foreman starts no build while an entry is under `## Open` in `questions.md`. If you find one, or you find a gap the pack doesn't answer, don't guess: write it in your `build.md` round and return `status: blocked` with `needs: user decision (build.md Round <n>)`.
@@ -45,7 +46,7 @@ Write `## Round <n>` in the pack's `build.md`, above the earlier rounds (`format
 - `### Gate`: one line per check (pass or fail, duration), the last ~20 lines of each check's output in a collapsed block, and the test counts before and after. When a check of this round's gate came from a local *Gate* row (replaced or added), one more line: `gate rows from config.local.md: <check>, <check>`, naming the checks only, never their commands. Leave it out when no check came from a local row, or when the gate is skipped.
 - `### Left running`: every process you left running, by pid and command name, paths relative to the worktree, no absolute paths or flag values (the full command goes only on the receipt's `next` line), or `None.`
 
-Commit in small steps on the branch with clear messages, and push. Append milestones to `events.md` as `<time> [build] builder: <text>` (`formats/events.md`): `tests red (n failing)`, `tests green`, `gate pass`, `gate fail: <check>`. When your brief names another stage (a rebase in the PR step is `pr`), use that stage instead of `build`.
+Commit in small steps on the branch with clear messages, and push.
 
 If macOS or Claude Code refuses something you need (a permission prompt denied, Screen Recording, Accessibility, Microphone), don't work around it: stop that check and return `status: blocked` with `needs: permission: <permission> for <app or command>, to <why>`.
 
