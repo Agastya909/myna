@@ -68,7 +68,7 @@ Then these `##` sections, in this order:
 4. `## Must never happen`: the guarantees the trial checks first. Each one links to its criteria and to the questions behind it.
 5. `## Acceptance criteria`: the tables below.
 6. `## Out of scope`: what the job does not do, including what was asked about and deferred.
-7. `## Risk`: the rows of `.claude/skills/trial/risk.md` the change touches, and the tier.
+7. `## Risk`: the rows of `.claude/skills/factory-review/risk.md` the change touches, and the tier.
 8. `## Assumptions` (from #521 on): each thing the job relies on that the pack doesn't prove. One list item each: `- A<n>: <the assumption>. settled: <file:line>` when the code proves it, or `- A<n>: <the assumption>. probe needed: <what a probe would run>`. `None.` when there are none.
 
 The words the spec uses are defined in `context.md`'s `## Glossary`, and the spec links there instead of defining words inline.
@@ -151,7 +151,7 @@ A pack from before #455 has no `**Blocking:**` lines and no `### Defaults taken`
 
 From #521 on. One `## Cycle <n>` per spec review cycle, the newest first. Each cycle has these `###` entries, in this order:
 
-- `### Goal, in my words`: the reviewer's restatement from `spec.md`, `design.md` and `context.md` alone (`.claude/skills/in-your-own-words/SKILL.md`), then each difference from `questions.md` `Q1`.
+- `### Goal, in my words`: the reviewer's restatement from `spec.md`, `design.md` and `context.md` alone (`.claude/skills/factory-understand/SKILL.md`), then each difference from `questions.md` `Q1`.
 - `### Gaps`: one line per gap, `<the check, or the way it breaks>: <what is missing>. <fixed in Q<n> | asked in Q<n>>`, or `No gaps.`
 
 ### `proof.md`
@@ -224,7 +224,7 @@ Then, before the first `##`, the lead: the line `<n>/<m> proved`, followed by th
 From #524 on, one per build round. Frontmatter, once the verdict is known, in the shape of `trial-<n>.md`'s, so the dashboard reads both:
 
 ```yaml
-tier: medium              # low | medium | high, from .claude/skills/trial/risk.md
+tier: medium              # low | medium | high, from .claude/skills/factory-review/risk.md
 blocking: [F2]            # ids of the blocking findings; [] when none
 charges:                  # one entry per finding: id to ruling
   F1: follow-up
