@@ -9,10 +9,11 @@ const STYLES = [style("default", "Default", []), style("code", "Code", ["Xcode",
 // `voice_set` answers like the backend: a key another action has is refused naming it (the fake's Recording shortcut
 // is Ctrl+Alt+KeyM), and Ctrl+Alt+KeyK fails like a save that couldn't be written.
 // `__globe` stands for the 🌐 key's setting being Do Nothing.
-async function open(page: Page, key = "Alt+Space", globe = false, extra: { clean?: string | null; key2?: string; ai?: object; at?: string; on?: boolean; voice?: object } = {}) {
+// `models`: the body of `models_list`, as a function's source; the one installed model by default.
+async function open(page: Page, key = "Alt+Space", globe = false, extra: { clean?: string | null; key2?: string; ai?: object; at?: string; on?: boolean; voice?: object; models?: string } = {}) {
   await page.addInitScript((g) => ((window as any).__globe = g), globe);
   await fakeTauri(page, `{
-    storage_status: () => "/tmp/Myna", models_list: () => ${MODELS},
+    storage_status: () => "/tmp/Myna", models_list: ${extra.models ?? `() => ${MODELS}`},
     voice_get: () => ({ on: ${extra.on ?? true}, key: "${key}", ${extra.key2 ? `key2: "${extra.key2}", ` : ""}clean: ${JSON.stringify(extra.clean ?? null)}, mode: "hold", paste: "clipboard", ...${JSON.stringify(extra.voice ?? {})} }),
     cleanup_get: () => ({ styles: window.__styles ??= ${JSON.stringify(STYLES)}, apps: ["Cursor", "Mail", "Notes", "Slack", "Xcode"] }),
     cleanup_spell: () => "Postgres, Myna",
@@ -779,4 +780,73 @@ test("AC82: the Settings page with a modifier-only key and Input Monitoring miss
     await expect(page.getByRole("button", { name: "Dictate shortcut: Left Control Right Option" })).toBeVisible();
     await page.screenshot({ path: `docs/factory/505-modifier-only-shortcuts-for-voice/exhibits/settings-voice-modifier-key-${scheme}.png`, fullPage: true });
   }
+});
+
+// AC5 (Q8, Q33, Q45): the switch is on Understand, after Unload after, and follows the active voice typing model's
+// `live`; greyed out, it keeps the saved value. Hidden with voice typing off; Listen has no such row.
+test("transcribe while you talk is on Understand and greyed out for a model that can't use it", async ({ page }) => {
+  // MODELS with the active voice typing model's `live` set, or no active model.
+  const models = (live: boolean, active: string | null = "p") => {
+    const all = JSON.parse(MODELS);
+    all[0].active = active;
+    for (const m of all[0].models) m.live = live;
+    return `() => (${JSON.stringify(all)})`;
+  };
+  const sw = (p: Page) => p.getByRole("switch", { name: "Transcribe while you talk" });
+  const row = (p: Page) => p.getByRole("listitem").filter({ hasText: "Transcribe while you talk" });
+  const stt = (p: Page) => p.locator("section", { has: p.getByRole("heading", { name: "Speech-to-text", exact: true }) });
+
+  // A model that can: on when the saved value is missing, the last row of Speech-to-text after Unload after, and a click saves it off.
+  await open(page, "Alt+Space", false, { models: models(true), at: "Understand" });
+  await expect(sw(page)).toBeEnabled();
+  await expect(sw(page)).toBeChecked();
+  await expect(row(page)).toContainText("Transcribes while you talk.");
+  const rows = stt(page).getByRole("listitem");
+  await expect(rows.last()).toContainText("Transcribe while you talk");
+  await expect(rows.nth(-2)).toContainText("Unload model when idle");
+  await sw(page).click();
+  await expect(sw(page)).not.toBeChecked();
+  expect((await calls(page, "voice_set")).at(-1)).toMatchObject({ voice: { key: "Alt+Space", live: false } });
+
+  // Saved on, a model that can.
+  const on = await page.context().newPage();
+  await open(on, "Alt+Space", false, { models: models(true), voice: { live: true }, at: "Understand" });
+  await expect(sw(on)).toBeChecked();
+  await expect(sw(on)).toBeEnabled();
+
+  // Greyed out: a model that can't, and no active model. It shows the saved value and saves nothing.
+  const cases: [string, string, object][] = [
+    ["a model that can't, saved off", models(false), { live: false }],
+    ["a model that can't, saved on", models(false), { live: true }],
+    ["no active model, nothing saved", models(true, null), {}],
+  ];
+  for (const [name, list, voice] of cases) {
+    const p = await page.context().newPage();
+    await open(p, "Alt+Space", false, { models: list, voice, at: "Understand" });
+    await expect(sw(p), name).toBeDisabled();
+    const saved = (voice as { live?: boolean }).live ?? true;
+    if (saved) await expect(sw(p), name).toBeChecked();
+    else await expect(sw(p), name).not.toBeChecked();
+    await expect(row(p), name).toContainText("Not available for this model");
+    await sw(p).click({ force: true });
+    expect(await calls(p, "voice_set"), name).toEqual([]);
+  }
+
+  // Voice typing off: Understand still shows its model rows, but not the switch.
+  const off = await page.context().newPage();
+  await open(off, "Alt+Space", false, { models: models(true), on: false, at: "Understand" });
+  await expect(off.getByRole("listitem").filter({ hasText: "Unload model when idle" })).toBeVisible();
+  await expect(sw(off)).toHaveCount(0);
+
+  // models_list failing: Understand shows its error state, and no switch.
+  const failed = await page.context().newPage();
+  await open(failed, "Alt+Space", false, { models: `() => { throw "Couldn't list the models: disk full"; }`, at: "Understand" });
+  await expect(failed.getByText("Myna couldn't list its models")).toBeVisible();
+  await expect(sw(failed)).toHaveCount(0);
+
+  // Listen has no such row, with a model that can.
+  const listen = await page.context().newPage();
+  await open(listen, "Alt+Space", false, { models: models(true) });
+  await expect(listen.getByRole("heading", { name: "Shortcuts" })).toBeVisible();
+  await expect(sw(listen)).toHaveCount(0);
 });

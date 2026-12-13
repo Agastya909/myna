@@ -16,6 +16,8 @@ pub struct Recording {
     level: Arc<AtomicU32>,
     /// What the mic delivered, up to the tail cut (#483).
     samples: Arc<Samples>,
+    /// The mic thread's message, when `new_audio` took it before `finish` (#518).
+    mic: Mutex<Option<Result<(), String>>>,
 }
 
 pub fn record() -> Recording {
@@ -53,7 +55,7 @@ pub fn record() -> Recording {
         };
         let _ = done_tx.send(run());
     });
-    Recording { stop, done, level, samples }
+    Recording { stop, done, level, samples, mic: Mutex::new(None) }
 }
 
 /// The mic's raw samples, shared by the cpal callback and the recording, and the tail cut that ends them (#483).
@@ -65,11 +67,21 @@ pub(crate) struct Samples {
     channels: AtomicU32,
     /// The frames the clip keeps: all until the cut sets it.
     limit: AtomicUsize,
+    /// What `new_audio` gave so far (#518).
+    stream: Mutex<Stream>,
+}
+
+/// The audio `new_audio` gave: the raw frames it took, its resampler and its 16 kHz output (#518).
+#[derive(Default)]
+struct Stream {
+    taken: usize,
+    resampler: Option<To16k>,
+    given: Vec<f32>,
 }
 
 impl Samples {
     pub(crate) fn new() -> Self {
-        Samples { buf: Mutex::new(Vec::new()), rate: AtomicU32::new(0), channels: AtomicU32::new(0), limit: AtomicUsize::new(usize::MAX) }
+        Samples { buf: Mutex::new(Vec::new()), rate: AtomicU32::new(0), channels: AtomicU32::new(0), limit: AtomicUsize::new(usize::MAX), stream: Mutex::new(Stream::default()) }
     }
 
     /// The stream's format, known only once it opens on the cpal thread.
@@ -119,13 +131,44 @@ impl Samples {
         (to_16k_mono(&copy, rate, ch as u16), frames * RATE as usize / rate as usize)
     }
 
+    /// The new 16 kHz mono audio since the last call, resampled on the caller's thread (#518).
+    pub(crate) fn new_audio(&self) -> Vec<f32> {
+        let (rate, ch) = self.format();
+        if rate == 0 {
+            return vec![];
+        }
+        let mut stream = self.stream.lock().unwrap();
+        let buf = self.buf.lock().unwrap();
+        let end = (buf.len() / ch).min(self.limit.load(Ordering::SeqCst)).max(stream.taken);
+        let copy = buf.get(stream.taken * ch..end * ch).map(<[f32]>::to_vec).unwrap_or_default();
+        drop(buf);
+        stream.taken = end;
+        let out = stream.resampler.get_or_insert_with(|| To16k::new(rate, ch as u16)).push(&copy);
+        stream.given.extend_from_slice(&out);
+        out
+    }
+
     /// The clip up to the cut, as 16 kHz mono: what `finish` returns. It empties the store.
     pub(crate) fn clip(&self) -> Vec<f32> {
         let (rate, ch) = self.format();
         let mut raw = std::mem::take(&mut *self.buf.lock().unwrap());
         // The cut is the one point where the clip ends (Q31).
-        raw.truncate(self.limit.load(Ordering::SeqCst).saturating_mul(ch).min(raw.len()));
-        if rate == 0 { vec![] } else { to_16k_mono(&raw, rate, ch as u16) }
+        let limit = self.limit.load(Ordering::SeqCst);
+        raw.truncate(limit.saturating_mul(ch).min(raw.len()));
+        if rate == 0 {
+            return vec![];
+        }
+        let mut stream = self.stream.lock().unwrap();
+        let Some(mut resampler) = stream.resampler.take() else { return to_16k_mono(&raw, rate, ch as u16) };
+        // What `new_audio` gave, then the rest through the same resampler (#518).
+        let mut out = std::mem::take(&mut stream.given);
+        if limit < stream.taken {
+            out.truncate(limit * RATE as usize / rate as usize);
+            return out;
+        }
+        out.extend(resampler.push(raw.get(stream.taken * ch..).unwrap_or_default()));
+        out.extend(resampler.finish());
+        out
     }
 }
 
@@ -136,6 +179,28 @@ pub fn loudness(samples: &[f32]) -> f32 {
 }
 
 impl Recording {
+    /// A recording over a mic thread that stops on `stop` and says how it ended on `done` (#518).
+    #[cfg(test)]
+    pub(crate) fn from_parts(stop: Sender<()>, done: Receiver<Result<(), String>>, samples: Arc<Samples>) -> Self {
+        Recording { stop, done, level: Arc::new(AtomicU32::new(0)), samples, mic: Mutex::new(None) }
+    }
+
+    /// The new 16 kHz mono audio since the last call, resampled on the caller's thread. Err once the mic's thread has
+    /// ended with an error (#518).
+    pub fn new_audio(&self) -> Result<Vec<f32>, String> {
+        // Before `finish`, a message from the mic's thread is always its error: it sends only after `stop` or a
+        // failed start (A16). Kept, so `finish` reads it too.
+        let mut mic = self.mic.lock().unwrap();
+        if mic.is_none() {
+            *mic = self.done.try_recv().ok();
+        }
+        if let Some(Err(e)) = &*mic {
+            return Err(e.clone());
+        }
+        drop(mic);
+        Ok(self.samples.new_audio())
+    }
+
     /// The mic's current loudness, 0 to 1.
     pub fn level(&self) -> f32 {
         f32::from_bits(self.level.load(Ordering::Relaxed))
@@ -144,7 +209,8 @@ impl Recording {
     /// Stops the mic and returns what it heard as 16 kHz mono, up to the tail cut.
     pub fn finish(self) -> Result<Vec<f32>, String> {
         let _ = self.stop.send(());
-        self.done.recv().map_err(|_| "The microphone stopped unexpectedly.")??;
+        let kept = self.mic.lock().unwrap().take();
+        kept.map_or_else(|| self.done.recv(), Ok).map_err(|_| "The microphone stopped unexpectedly.")??;
         Ok(self.samples.clip())
     }
 
@@ -449,6 +515,96 @@ mod tests {
         store.cut();
         store.keep(&[0.5; 960]);
         assert_eq!((store.heard(), store.latest(1_600).1), (8_000, 8_000));
+    }
+
+    /// `secs` of interleaved audio at `rate` with `channels`: a tone and a hiss, so the resampler's filter has work.
+    fn sound(rate: u32, channels: u16, secs: f64) -> Vec<f32> {
+        let frames = (secs * rate as f64) as usize;
+        let mut noise = 0x2545_F491u32;
+        (0..frames)
+            .flat_map(|i| {
+                let t = i as f32 / rate as f32;
+                (0..channels).map(move |c| (t * 440.0 * std::f32::consts::TAU).sin() * 0.3 + c as f32 * 0.05)
+            })
+            .map(|x| {
+                noise ^= noise << 13;
+                noise ^= noise >> 17;
+                noise ^= noise << 5;
+                x + (noise % 1000) as f32 / 1000.0 * 0.02
+            })
+            .collect()
+    }
+
+    /// `input` through a store in 10 ms buffers, with `new_audio` called every 0.5 s: what it gave, and the store.
+    fn streamed(input: &[f32], rate: u32, channels: u16) -> (Vec<f32>, Samples) {
+        let store = Samples::new();
+        store.set_format(rate, channels);
+        let buffer = rate as usize / 100 * channels as usize;
+        let mut given = vec![];
+        for (i, b) in input.chunks(buffer).enumerate() {
+            store.keep(b);
+            if (i + 1) % 50 == 0 {
+                given.extend(store.new_audio());
+            }
+        }
+        (given, store)
+    }
+
+    /// `clip` is `want` in length and within 1e-5 a sample, and starts with what the store gave.
+    fn same_clip(given: &[f32], clip: &[f32], want: &[f32], case: &str) {
+        assert!(!given.is_empty(), "{case}: given: new_audio gave audio");
+        assert_eq!(clip.len(), want.len(), "{case}: the clip's length");
+        assert!(clip[..given.len()].iter().zip(given).all(|(a, b)| a == b), "{case}: the clip starts with what new_audio gave");
+        let worst = clip.iter().zip(want).map(|(a, b)| (a - b).abs()).fold(0.0, f32::max);
+        assert!(worst < 1e-5, "{case}: a sample is {worst} off");
+    }
+
+    // AC49 (A2)
+    #[test]
+    fn what_the_recording_gave_and_the_rest_are_the_whole_clip() {
+        for (rate, channels, secs) in [(48_000, 2, 7.77), (48_000, 2, 3.0), (44_100, 1, 5.33)] {
+            let input = sound(rate, channels, secs);
+            let (given, store) = streamed(&input, rate, channels);
+            let case = format!("{rate} Hz x{channels}, {secs} s");
+            same_clip(&given, &store.clip(), &to_16k_mono(&input, rate, channels), &case);
+        }
+    }
+
+    // AC50 (A2)
+    #[test]
+    fn the_streamed_clip_stops_at_the_tail_cut() {
+        for (rate, channels) in [(48_000, 2), (44_100, 1)] {
+            let input = sound(rate, channels, 6.0);
+            let buffer = rate as usize / 100 * channels as usize;
+            // Reads up to 5 s, then 0.25 s more before the tail cut, then 0.5 s of loud sound after it.
+            let kept = buffer * 525;
+            let (given, store) = streamed(&input[..buffer * 500], rate, channels);
+            for b in input[buffer * 500..kept].chunks(buffer) {
+                store.keep(b);
+            }
+            store.cut();
+            for _ in 0..50 {
+                store.keep(&vec![1.0; buffer]);
+            }
+            let case = format!("{rate} Hz x{channels}");
+            same_clip(&given, &store.clip(), &to_16k_mono(&input[..kept], rate, channels), &case);
+        }
+    }
+
+    // AC51
+    #[test]
+    fn a_failed_mic_is_the_error_of_the_new_audio_and_of_finish() {
+        let (stop, _stopped) = channel();
+        let (done_tx, done) = channel();
+        let rec = Recording::from_parts(stop, done, Arc::new(Samples::new()));
+        let e = "Couldn't start the microphone: it's busy".to_string();
+        done_tx.send(Err(e.clone())).unwrap(); // the mic's thread ends with its error
+        assert_eq!(rec.new_audio(), Err(e.clone()));
+        // `finish` doesn't wait on the mic's thread for a message `new_audio` already took: the sender is still open.
+        let (tx, rx) = channel();
+        std::thread::spawn(move || tx.send(rec.finish()));
+        assert_eq!(rx.recv_timeout(std::time::Duration::from_secs(2)), Ok(Err(e)));
+        drop(done_tx);
     }
 
     #[test]

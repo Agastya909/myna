@@ -152,8 +152,25 @@ pub fn fallback(app: &AppHandle, reason: &str) {
 }
 
 /// Shows "listening": `hold` says let go of `key` to paste; otherwise press it again, before `limit` seconds run out.
-pub fn listening(app: &AppHandle, hold: bool, key: &str, limit: u64) {
-    tell(app, serde_json::json!({ "state": "listening", "hold": hold, "key": key, "limit": limit }));
+/// `id` names the dictation, so a later lines event can say which dictation it belongs to (#518).
+pub fn listening(app: &AppHandle, hold: bool, key: &str, limit: u64, id: i64) {
+    tell(app, listening_payload(hold, key, limit, id));
+}
+
+/// The `listening` payload: today's fields and the dictation's id (#518).
+pub fn listening_payload(hold: bool, key: &str, limit: u64, id: i64) -> serde_json::Value {
+    serde_json::json!({ "state": "listening", "hold": hold, "key": key, "limit": limit, "id": id })
+}
+
+/// Sends a dictation's last chunk texts to the pill, which doesn't draw them yet (#518, #517).
+pub fn lines(app: &AppHandle, id: i64, lines: &[String], more: bool) {
+    let (event, payload) = lines_payload(id, lines, more);
+    let _ = app.emit_to("pill", event, payload);
+}
+
+/// The lines event's name and payload: the dictation's id, its last chunk texts and whether more speech waits (#518).
+pub fn lines_payload(id: i64, lines: &[String], more: bool) -> (&'static str, serde_json::Value) {
+    ("dictation-lines", serde_json::json!({ "id": id, "lines": lines, "more": more }))
 }
 
 /// Shows an error: what went wrong, and what to do about it.
@@ -179,6 +196,18 @@ mod tests {
         assert!(inside(r, NSPoint::new(120.0, 130.0), frame)); // 20 in, 20 down
         assert!(!inside(r, NSPoint::new(120.0, 60.0), frame)); // near the bottom
         assert!(!inside(r, NSPoint::new(200.0, 130.0), frame)); // right of them
+    }
+
+    // Job 518, AC47: the payloads the pill window gets, as the page reads them.
+    #[test]
+    fn the_pill_payloads_add_the_id_and_the_lines() {
+        let listening = listening_payload(true, "Alt+Space", 300, 1_765_000_000_123);
+        assert_eq!(listening, serde_json::json!({ "state": "listening", "hold": true, "key": "Alt+Space", "limit": 300, "id": 1_765_000_000_123i64 }));
+        let lines = ["One.".to_string(), "Two.".into(), "Three.".into()];
+        let (event, payload) = lines_payload(1_765_000_000_123, &lines, true);
+        assert_eq!(event, "dictation-lines");
+        assert_eq!(payload, serde_json::json!({ "id": 1_765_000_000_123i64, "lines": ["One.", "Two.", "Three."], "more": true }));
+        assert_eq!(lines_payload(7, &[], false).1, serde_json::json!({ "id": 7, "lines": [], "more": false }));
     }
 
     #[test]

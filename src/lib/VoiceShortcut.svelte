@@ -5,6 +5,8 @@
   export type Voice = {
     on: boolean; key: string; clean: string | null; key2?: string | null; clean2?: string | null; rate?: boolean; sounds?: boolean; mode: "hold" | "tap"; paste: "clipboard" | "type";
     min_key_ms?: number; double_tap_lock?: boolean; double_tap_only?: boolean;
+    /** Transcribe while you talk (#518): on unless switched off. */
+    live?: boolean;
   };
   /** Which shortcut the recorder is changing. */
   type Which = "key" | "key2" | "clean" | "clean2";
