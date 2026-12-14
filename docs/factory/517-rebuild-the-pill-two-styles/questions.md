@@ -1,6 +1,118 @@
 ## Open
 
+### Q10: What the pill shows when the thumbs buttons follow "Added without cleanup"
+
+**Blocking:** no — one row of the table; the builder can take the recommended option, and a later change is one row of `shown()`.
+
+**Impact:** with Rating prompt on, a dictation whose cleanup fell back loses its warning and its reason after an instant — the user — after one fault — one row.
+
+The backend sends `dictation-ask` after a fallback too (`src-tauri/src/session.rs:866` to `874`). Today the pill keeps "Added without cleanup" and the reason, and the thumbs buttons appear beside it. The spec's table had one Ask row: check, "Added".
+
+- (a) As today: the warning, "Added without cleanup", the reason, and the thumbs buttons. After a thumbs press the row keeps them.
+- (b) As the table had it: the check and "Added" replace the warning once the thumbs buttons show.
+
+Recommendation: (a). The user should still see that the cleanup didn't count, and why. The spec is built on (a): the row "Ask, after Added without cleanup", AC27.
+
+### Q11: Which slot gives way when a row would pass 480 points
+
+**Blocking:** no — a small layout detail; the builder can take the recommended option, and a later change is one CSS rule.
+
+**Impact:** a long reason or long mic words show fewer characters before the "…" than the 200 points allow — the user — normal use — one CSS rule.
+
+With every slot at its maximum, three rows are wider than 480 points by the code lens's estimate: Notes failed with a long reason (about 510), Stop? with long mic words and a clock past 10:00 (about 490), Call detected with a long detail (about 495). The Ask after a fallback (Q10) is a fourth. The prototype has no rule for this.
+
+- (a) The pill is at most 480 points wide, and the detail gets the width that is left: it ends in "…" sooner. The label, the time and the buttons are never cut.
+- (b) A smaller fixed maximum for the detail in every row with buttons, such as 140 points.
+
+Recommendation: (a). It cuts only when it must, and only the text that matters least. The spec is built on (a): AC67.
+
+### Q12: A long Shortcut in the Listening hint
+
+**Blocking:** no — a small layout detail in one row; a later change is one CSS rule.
+
+**Impact:** with a Shortcut of three keys or a sided modifier, the hint that says how to finish loses its end, as in "Press ⌃⌥Space again to pa…" — the user — normal use — one CSS rule.
+
+"Press ⌥Space again to paste" is already about 198 points wide, and a detail is cut at 200.
+
+- (a) Capsule's Listening hint has no 200-point maximum. Listening has no buttons, so the row stays far under 480 points with the longest Shortcut.
+- (b) The hint is cut at 200 points like any detail.
+
+Recommendation: (a). A hint cut before "paste" doesn't say what the keys do. The spec is built on (a): AC13, and the worst-case fixture has a long Shortcut. Waveform's Listening shows no hint (Q17).
+
+### Q13: The glass while the pill gets narrower
+
+**Blocking:** no — it shows only with Liquid Glass on, an Experimental switch, for the length of one spring; a later change is one rule in the page.
+
+**Impact:** with Liquid Glass on, bare glass shows past the pill's edge for about a third of a second on every change to a narrower pill, such as Stop? back to Recording — the user — normal use — one rule.
+
+The design kept the glass at the larger of the old and the new width until the springs settle. On a change to a wider pill that puts the glass there before the pill arrives. On a change to a narrower one it leaves bare glass beside the pill, and the builder's check by eye says to stop when that shows.
+
+- (a) Wider: the glass takes the new width at once, as designed. Narrower: the glass follows the pill's own width on each frame.
+- (b) Keep the larger width in both directions, and accept the bare glass while the pill gets narrower.
+
+Recommendation: (a). A3's probe already checks that the glass takes a new frame on every animation frame. The spec is built on (a): AC64.
+
+### Q14: The order of the Local and provider buttons on the Transcribe question
+
+**Blocking:** no — the order of two buttons; a later change is one line.
+
+**Impact:** the Local and provider buttons swap places when the question's default changes, where today Local is always first — the user — normal use — one line.
+
+The table has the rows "Local first" and "provider first", and nothing said what picks one. Today the order is fixed, Local then the provider, and the default is only highlighted. In the prototype's two samples the first button is the primary one.
+
+- (a) The default's button comes first and is the primary button.
+- (b) A fixed order, Local then the provider, as today; the default is the primary button wherever it sits.
+
+Recommendation: (a). It is what the table's two rows and the prototype show, and the countdown's choice is where the eye lands first. The spec is built on (a).
+
 ## Answered
+
+### Q21: An ADR for `pill_frame`, and two assumptions nobody listed
+
+**Answer:** `context.md` *New ADR* now lists the `pill_frame` decision, and `spec.md` has A9 and A10 as `probe needed`. (enrich)
+
+`pill_frame` changes how the pill page and Rust talk: one message per frame with the click rects and the glass rect, in layout coordinates, with the look from memory. It passes the three tests of `adr.md`: a later change touches both sides, a reader will ask why offsets and not `getBoundingClientRect`, and the two-message design it replaces was a real alternative. A9: `requestAnimationFrame` and `Spring` run in the real pill panel while another app is in front; A4's probe runs in an ordinary window. A10: `pill_frame` calls reach Rust in the order sent.
+
+### Q20: Words and criteria the test writer could read two ways
+
+**Answer:** Fixed in the pack, from the pack's own text and today's code. (enrich)
+
+- "Trace" in `context.md`'s glossary now says it is not `GLOSSARY.md`'s Trace. "Locked", "Hidden", "Gone", "Glyph", "Off Mac chip" and "Worst-case fixture" have entries. AC33 and AC36 say "gone" for a pill that shows nothing, so it can't be read as the Hidden row.
+- The table says which rows are dictation rows and which are meeting rows (AC31, AC33). The Error row is a dictation row.
+- AC19 and AC20 except the points under *Where the prototype is not the source*.
+- AC47 states the status text in full, with no pointer to Q9.
+- `context.md` no longer calls Q7 to Q9 open.
+- `design.md` *Existing tests that change* lists `tests/select-menu.spec.ts`, the `orb` and `card` fixtures of `tests/pill-settings.spec.ts`, the tint test of `tests/pill.spec.ts` and the default names in `tests/calls.spec.ts`.
+
+### Q19: A quick run of states, and the pill while it goes
+
+**Answer:** After a quick run of states the settled pill shows only the last one (AC65). While the pill goes it keeps the last state's content and width, as today (AC66). (enrich)
+
+A normal dictation changes state faster than the 170 ms cross-fade. Today's page keeps the last state for the fade (`src/routes/pill/+page.svelte:19`), and *What stays* covers how each state hides. Without AC66, `shown()` returning nothing would empty the slots and shrink the pill during every hide.
+
+### Q18: The rects after a change of Position, style or tint while the pill shows
+
+**Answer:** The click rect and the glass rect follow a new Position and a new style (AC62), and a `look` event always sends a `pill_frame`, also when no rect changed (AC63). (enrich)
+
+A recording pill shows for a whole meeting, so a change in Settings while it shows is normal use. A new Position moves the pill without resizing it, so no `ResizeObserver` fires. The payload holds no tint, so "skip a send that equals the last one" would have left the old tint on the glass; today the page sends again on every `look` event, and `tests/pill.spec.ts` holds that.
+
+### Q17: Waveform's detail in the rows about the voice, and the status text
+
+**Answer:** In Waveform, Listening, Locked, Recording and Paused have no detail, as the prototype's `quiet` rule draws them; a muted recording shows "Muted". The status element says the table's label and detail in both styles. (enrich)
+
+The table gave these rows a detail and `design.md` told the builder to copy the prototype, where they have none. Q3 says the prototype wins and the spec records the difference: it is now in *What changes*, AC8 and `design.md`'s table of differences. AC58's keycaps are Capsule's. Q9's option (c) already says a label that isn't drawn is still said; the same now holds for a detail, and `words()` takes no style.
+
+### Q16: The accessible name of the Transcribe question's default button
+
+**Answer:** It keeps ", default", as today: "Local, default", "<provider>, default", "Transcribe now, default". A provider's button with the Off Mac chip also has "Sends audio off this Mac" in its name. (enrich)
+
+AC49 said the buttons keep today's names and also that a button with words is named by its words; today the default's name is not its words (`src/routes/pill/+page.svelte:255` to `258`), and `tests/calls.spec.ts` finds the buttons by these names. The ", default" comes from hidden text in the button, not an `aria-label`, so the chip's name is still heard, as Q8's option (a) says.
+
+### Q15: Recording states that combine, a pressed thumbs button, and the buttons that call no command
+
+**Answer:** As today: Paused, muted and Stop? combine (the row "Paused, Stop?", AC8, AC27); a pressed thumbs button is disabled (AC68); hide, the first press on stop and close do what they do today (AC69). (enrich)
+
+Stop is on the Paused row, so Paused with Stop? is normal use, and the prototype's flat table has no such state. Today's page shows the grey dot, "Paused", and hide, resume, Stop?; a rated thumbs button is `disabled` (`+page.svelte:228`); hide, the first stop and close call no backend command, so AC18 didn't cover them. *What changes* promises that what each button does stays.
 
 ### Q9: What the hidden status element says
 

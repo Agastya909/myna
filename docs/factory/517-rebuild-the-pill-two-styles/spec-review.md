@@ -1,0 +1,65 @@
+# Spec review
+
+## Cycle 1 (full)
+
+Four lenses, then one fix. 26 gaps after the duplicates were merged: 20 fixed, 5 asked (all non-blocking, the pack is built on their recommended options), 1 not asked.
+
+### Goal, in my words
+
+From `spec.md`, `design.md` and `context.md` alone:
+
+- **Goal:** In every dictation and meeting state the pill is drawn inside today's window, no wider than 480 points, with its text cut by "…" and every button inside it, and every button takes clicks at every width. It comes in two styles, Capsule and Waveform, that look and move as the approved prototype does, and a state change glides with no jump in size. The Settings preview is the same component as the pill.
+- **Problem:** Long text runs past the window, the thumbs buttons can fall outside it, Stop can stop taking clicks after 10:00, the glass fades when buttons appear, Card's meeting pill shows only a warning icon, the preview doesn't look like the pill, and a state change swaps the whole pill at once.
+- **Not asked:** the 480 × 170 window and placement (#577), the drag and its lift (#578), the live card and its lines (#579), a picker of states in the preview, one state source in Rust.
+- **Unsure:**
+  - What the pill shows when the thumbs buttons come after "Added without cleanup" (now Q10).
+  - What decides the order of the Transcribe buttons (now Q14).
+
+Differences from `Q4` (the confirmed goal): none. VoiceOver, Reduce Motion and the glass are in the spec and not in `Q4`'s goal line; they come from #517 and don't change what `Q4` says.
+
+### Gaps
+
+- Complete, the Ask after "Added without cleanup": the backend sends `dictation-ask` after a fallback too, and no row or criterion said whether the warning and the reason stay. asked in Q10 [code] [states]
+- Design (check 9), AC12 can't be met as designed: three rows pass 480 points with every slot at its maximum, and nothing said which slot gives way. asked in Q11 [code]
+- *Must never happen* 4, the longest Shortcut: the worst-case fixture had no long Shortcut, and the Listening hint is cut at 200 points with any Shortcut longer than the default. asked in Q12 [break]
+- Design (check 9), the glass on a narrower pill: the "larger width" rule leaves bare glass past the pill on every change to a narrower pill, and the builder's check by eye says to stop when that shows. asked in Q13 [break]
+- Complete, the Transcribe rows: nothing said what picks "Local first" or "provider first", or which button is the primary one. asked in Q14 [states]
+- Complete, Paused with Stop?, and a muted recording with Stop?: no row or criterion, and the prototype's table is flat. fixed in Q15 [states]
+- A second press on a pressed thumbs button: the table didn't say it is disabled, so a second click could send `feedback_set` again and restart the hide time. fixed in Q15 [break] [states]
+- Testable, AC18: the buttons that call no command (hide, the first stop, close on the notes rows) had no criterion. fixed in Q15 [format]
+- Consistent and testable, AC49 with AC7: the default Transcribe button's name is not its words today, and the chip's name inside the provider's button was not stated. fixed in Q16 [break] [code] [states] [format]
+- Design (check 9), the detail slot of Waveform's Listening and Locked: the table and the prototype's `quiet` rule disagreed. fixed in Q17 [code]
+- Testable, AC8 with AC47: Waveform's detail for a recording with mic words, and the status text for that row, were not stated. fixed in Q17 [format]
+- *Must never happen* 1, a new Position or style while a meeting pill shows: the pill moves and keeps its size, no `ResizeObserver` fires, and no criterion checked the rects. fixed in Q18 [break] [states]
+- Check 11 and consistent, a new tint: "skip a send that equals the last one" left the old tint on the glass after a `look` event, against today's behaviour and an existing test. fixed in Q18 [break] [code]
+- Complete, a second change while the first is busy: no criterion for a run of states faster than the cross-fade. fixed in Q19 [states]
+- Complete, the pill while it goes: `shown()` returns nothing during the fade, so the slots would empty and the pill shrink. fixed in Q19 [states]
+- Words, "trace": two meanings, with no "not `GLOSSARY.md`'s Trace" line. fixed in Q20 [states]
+- Words, "Locked": in no glossary, and readable as the whole of tap mode. fixed in Q20 [states]
+- Words, "hidden": used for the Hidden row and for a pill that has gone, which need opposite click rects. fixed in Q20 [states]
+- Testable, AC31 and AC33: "meeting rows" and "dictation rows" were not defined. fixed in Q20 [format]
+- Testable, AC19 and AC20: "the same colours" as the prototype can't pass where the pack differs on purpose. fixed in Q20 [format]
+- Format, AC47: the expected text pointed to `questions.md`. fixed in Q20 [format]
+- Format, `context.md` line 10 called Q7 to Q9 open. fixed in Q20 [format]
+- Format, words: the worst-case fixture was defined inline, and the Off Mac chip and the glyph had no glossary entry. fixed in Q20 [format]
+- Consistent, existing tests missing from `design.md`: `tests/select-menu.spec.ts`, the `orb` and `card` fixtures of `tests/pill-settings.spec.ts`, the tint test, the default names in `tests/calls.spec.ts`. fixed in Q20 [code]
+- ADR (check 12), and step 3's assumptions: *New ADR* said `None.` without testing the `pill_frame` decision; nobody listed that `requestAnimationFrame` runs in the real pill panel, or that `pill_frame` calls arrive in order. fixed in Q21 [format] [break]
+- Sized (check 5): 61 criteria, now 69. Not asked: Q2 is the job's size check, where the owner sliced #576 into four jobs (foreman's note). [format]
+
+### Notes for the builder
+
+- Read `ignoring` from the window on each pass (`ns.ignoresMouseEvents()`, as `src-tauri/src/pill.rs:130` does today), not from a value the thread keeps. A poll that ends can set "ignore" just after a new poll set "take the mouse"; reading the window puts that right on the next pass.
+- Make `set`, `pass`, `over` and `hover` work on a state value the caller owns, with the static `Mutex` only around it, so the Rust tests of AC39 to AC41 don't share one static across `cargo test`'s threads.
+- In `PillSlot.svelte`, the content that fades out stays in the DOM for 170 ms: give it `pointer-events: none` (or `inert`), so a click never lands on a button of the state that is leaving.
+- `PillSlot` renders the outgoing content with the key it was made with, but the buttons read live values (`choice`, `notes`): keep what a fading button shows from going empty when its value is cleared on the click.
+- `pill_frame` with no look in memory yet (setup fills it only when the database opened, `src-tauri/src/lib.rs:1768`): treat `None` as Liquid Glass off, apply no glass, still apply the click rects, and don't fall back to a database read.
+- Send one `pill_frame` when the page loads, also with nothing to show, so a reloaded page clears the rects Rust still holds.
+- AC43's change to `look::glass` has no caller that needs more than 0 or 1 views after this job. Keep it small, and leave `let new = have.is_empty()` meaning "this view was just added" per view, or a view that stays would fade in again.
+- `design.md` *Selectors the tests use* puts the class `trace` on the bars' element. In the prototype `.trace` is the badge's wrapper, and the bars are `.grow.wavebars .barsin`. Rename on the port, so AC10's "same DOM element" is the bars' element.
+- `tests/pill-glass-contrast.spec.ts` finds the main words by the colour `rgb(245, 245, 247)` with no fill between the word and the pill. Keep the slots' wrappers without a fill of their own.
+- The prototype's `Stop?` button is `#f5f5f7` on `#ff453a`, about 3.1:1. It is not one of AC57's states; check it by eye with the contrast spec's function when you record the changed colours in `build.md`.
+- The meeting's level history: clear it when a new recording starts, as the page clears `wave` on `listening`, or the first 6 s of a recording show the last meeting's trace.
+- AC16: "emoji character" has no definition. `\p{Extended_Pictographic}` is a test that the keycap symbols (⌥, ⌘, ⇧), "…" and "’" pass.
+- AC15: 6 and 7 points have no tolerance. A sub-pixel layout may need the "within 1 point" of AC31.
+- AC38: "never" can only be shown over what the test plays. Play every row of the fixture and a hide before reading `__calls`.
+- AC57: "today's opacity for that setting" is 0.63, 0.765 and 0.9 at Glass opacity 0, 50 and 100, and 0.765 with Liquid Glass off (`tests/pill-glass-contrast.spec.ts`, `src/routes/pill/+page.svelte:336`).

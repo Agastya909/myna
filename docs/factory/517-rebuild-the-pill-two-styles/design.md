@@ -26,9 +26,9 @@ Where the prototype and this file disagree on a size, a corner, a type size, a c
 
 1. Rust: `STYLES`, the style tests (AC1 to AC3). Done when: `cargo test pill::` passes those three.
 2. `pillState.ts`: the types, `shown()`, `slots()`, `words()`. Done when: `pnpm test:unit` passes `tests/pill-state.node-test.mjs`.
-3. `PillSlot.svelte` and `Pill.svelte`, ported from the prototype, drawn by the pill page for every row of the table. Done when: `tests/pill-states.spec.ts` passes the slot, size and motion criteria (AC7 to AC25).
-4. The pill page: the status element, the place in the window, the timers. Done when: AC26, AC47 to AC49 and AC54 to AC58 pass.
-5. `pill_frame`: the page's report, then Rust's command, poll and glass. Done when: AC30 to AC44 pass.
+3. `PillSlot.svelte` and `Pill.svelte`, ported from the prototype, drawn by the pill page for every row of the table. Done when: `tests/pill-states.spec.ts` passes the slot, size and motion criteria (AC7 to AC25, AC65, AC67 to AC69).
+4. The pill page: the status element, the place in the window, the timers. Done when: AC26, AC47 to AC49, AC54 to AC58 and AC66 pass.
+5. `pill_frame`: the page's report, then Rust's command, poll and glass. Done when: AC30 to AC44 and AC62 to AC64 pass.
 6. `PillLook.svelte`: the preview. Done when: AC4, AC51 and AC52 pass.
 7. Remove what is left of Orb, Card, `pill_hit`, the `.ask` segment and the page's `glass_set` call. Update the docs. Done when: AC6, AC38, AC44 and AC61 hold, and `pnpm check`, clippy and the Rust tests are clean.
 
@@ -36,25 +36,26 @@ Where the prototype and this file disagree on a size, a corner, a type size, a c
 
 - `Style` is `"capsule" | "wave"`. `STYLES` is `[["capsule", "Capsule"], ["wave", "Waveform"]]`. `PLACES` and `WAVE` (48) move here from `Pill.svelte` unchanged. 48 levels are more than the 142 points of the trace show; #579 raises it for the card.
 - A function `style(value)` returns `"wave"` for `"wave"` and `"capsule"` for anything else. The pill page passes every look it receives through it (AC5).
-- `Shown` is today's union from `Pill.svelte`, with these changes: a new `{ state: "ask"; rated: "up" | "down" | null }`; `recording` gets `muted?: boolean` and `stopAsk?: boolean`; `stt-ask` carries what the buttons need (`name`, `default`, `off`, `skip`) and `at` in place of `left`; `ending` carries `at` in place of `left`; `notes-failed` gets `pick?: boolean` for the unread pick.
+- `Shown` is today's union from `Pill.svelte`, with these changes: a new `{ state: "ask"; rated: "up" | "down" | null }`, which also carries the fallback's reason when it follows Added without cleanup ([Q10](questions.md)); `recording` gets `muted?: boolean` and `stopAsk?: boolean`, which combine with `paused` and `mini` as today's flags do; `stt-ask` carries what the buttons need (`name`, `default`, `off`, `skip`) and `at` in place of `left`; `ending` carries `at` in place of `left`; `notes-failed` gets `pick?: boolean` for the unread pick.
 - `shown(input)` takes one object with the fields the issue names: `dictation` (today's `pill` while `on`, else null), `ask`, `meeting` (`{ started, words, muted }` or null), `call`, `choice`, `notes`, `showPill`, `mini`, `paused`, `stopAsk`. It returns a `Shown` or null, by the order of AC27, which is today's order in the page's `shown` and `meeting` values. It reads no clock: the page turns `at` into seconds.
-- `slots(state, style)` returns the key of each slot, as the prototype's `kLead`, `kLabel`, `kSub`, `kTime` and `kActs` do, with the trace mode. Copy the prototype's table `T` and its `traceMode` and `quiet` rules.
-- `words(state, key)` returns the status element's text by [Q9](questions.md)'s option (c): the label and the detail joined by one space, without "Adding in" and "Stopping in"; the label also for a state whose label is not drawn; "Recording" or "Recording paused" for the hidden pill; the shortcut by `spoken()` from `src/lib/shortcut.ts`. Empty for null.
+- `slots(state, style)` returns the key of each slot, as the prototype's `kLead`, `kLabel`, `kSub`, `kTime` and `kActs` do, with the trace mode. Copy the prototype's table `T` and its `traceMode` and `quiet` rules. `T` is flat and has no row for the states that combine: add Paused with Stop? (Paused's row with the Stop? button), a muted recording that is paused or asking (it keeps "Muted", the grey badge and the flat trace), and the Ask after a fallback (the Ask's buttons on the row of Added without cleanup). By the `quiet` rule, Waveform's Listening, Locked, Recording and Paused have no detail; a muted recording's is "Muted" (AC8).
+- `words(state, key)` returns the status element's text by [Q9](questions.md)'s option (c). It takes no style, so the text is the same in both styles: the state table's label and detail joined by one space, also where Waveform draws neither, without "Adding in" and "Stopping in"; the label also for a state whose label is not drawn; "Recording" or "Recording paused" for the hidden pill; the shortcut by `spoken()` from `src/lib/shortcut.ts`. Empty for null.
 
 ## `PillSlot.svelte` and `Pill.svelte`
 
 - `PillSlot.svelte` is `Morph.svelte` with its name changed. Keep its `Spring`, its `ResizeObserver` measure, its `items` list and its fade (opacity, 2 px blur, scale from 0.9) as they are.
 - `Pill.svelte` takes: `style`, `state` (a `Shown`), `place`, `levels` (the last mic levels, oldest first), `secs`, `now`, `still` (the preview: no moving trace), and `onact(name)` for a button press. It renders the buttons itself, so the preview and the pill are the same markup. The page's `actions` snippet goes.
-- Copy from the prototype: the shell, the row and its padding (`0 6px 0 12px`, Waveform `0 7px 0 14px`), the five `Morph` slots with their pads (8, 6, 8, 10), the flexible space with the trace, the end slot (6 points, Waveform 7), the indicator box, the badge and its marks, the icons, the buttons, the chip, the progress bar, and every CSS rule of those. Leave out the card (`.card`, `.lines`, `lh`, `lw`), the drag (`pos`, `dock`, `lift`, `physics`) and the controls panel.
+- Copy from the prototype: the shell, the row and its padding (`0 6px 0 12px`, Waveform `0 7px 0 14px`), the five `Morph` slots with their pads (8, 6, 8, 10), the flexible space with the trace, the end slot (6 points, Waveform 7), the indicator box, the badge and its marks, the icons, the buttons, the chip, the progress bar, and every CSS rule of those. One addition the prototype doesn't have: the shell is at most 480 points wide, and the detail is the only slot that shrinks when the row would pass it ([Q11](questions.md), AC67). Capsule's Listening detail has no 200-point maximum ([Q12](questions.md)). Leave out the card (`.card`, `.lines`, `lh`, `lw`), the drag (`pos`, `dock`, `lift`, `physics`) and the controls panel.
 - Motion: stiffness 0.11, damping 0.86, cross-fade 170 ms. The springs `h`, `r` and `show` stay; `h` and `r` matter when the style changes.
 - Reduce Motion: one `matchMedia('(prefers-reduced-motion: reduce)')` with a `change` listener sets `motion.instant`. When it is set: springs are set with `{ instant: true }`, fades have duration 0, the trace space's CSS transition is off, the pulse, the ring, the spinner and the dots have `animation: none`, and the Writing wave draws flat bars. The Listening and Recording trace still takes each new level.
 - The shortcut in the Listening detail is `<Keys accel={key} named={false} />`, styled as the prototype's `kbd` (AC58).
 - The material is in the component: `background: rgba(28,28,30, calc(.63 + var(--frost, .5) * .27))`, no `backdrop-filter`, no outer shadow, and the prototype's inner hairline. This is today's flat tint from the pill page, moved so that the preview has it too.
-- The shell has no `role` and no `aria-live`. Each button keeps today's `aria-label` (AC49). The Off Mac chip has `role="img"` and `aria-label="Sends audio off this Mac"` ([Q8](questions.md), option (a)).
+- The shell has no `role` and no `aria-live`. Each button keeps today's accessible name (AC49). The default button of the Transcribe question gets its ", default" from visually hidden text inside the button, not from an `aria-label` on it, so the chip's name inside the provider's button is still heard. A pressed thumbs button is `disabled`, as today (AC68). On the Transcribe question the default's button is drawn first and is the primary one ([Q14](questions.md)). The Off Mac chip has `role="img"` and `aria-label="Sends audio off this Mac"` ([Q8](questions.md), option (a)).
 
 ## The pill page
 
 - One positioned element holds one `Pill`. Today's second spot for the meeting pill goes: `shown()` picks what to draw.
+- While the pill goes, it keeps drawing the last state `shown()` returned, as today's page keeps `pill` for the fade: the slots don't empty and the width doesn't change until it is gone (AC66).
 - Events, timers and button handlers stay as today (AC18, AC26): the `dictation`, `meeting`, `meeting-stt-ask`, `meeting-notes`, `call`, `dictation-ask`, `pill-hover`, `dictation-level`, `meeting-level`, `pill-look`, `meeting-show` and `look` listeners, 13 with the layout's. `dictation-lines` gets no listener (#579).
 - The recording's trace in Waveform needs a history: keep the last `WAVE` values of `meeting-level`, as the page does for `dictation-level`.
 - The place in the window is today's: 24 points from the bottom at the bottom Positions, 12 from the top at the top ones, 24 from the right at the right ones, centred at the others (AC54). At the right Positions the pill grows to the left.
@@ -68,8 +69,8 @@ The page sends `invoke("pill_frame", { hits, glass })`. `hits` is a list of `[x,
 
 - Measure with offsets, never `getBoundingClientRect`: sum `offsetLeft` and `offsetTop` up the `offsetParent` chain, with `offsetWidth` and `offsetHeight`. A slide or a scale doesn't move these numbers (AC34).
 - `hits`: for a meeting state, one rect, the shell. For the Ask rows, one rect, the buttons slot at its current width. For every other state, and when nothing shows, an empty list.
-- `glass`: with Liquid Glass off (`glassOn` of `src/lib/look.ts`), an empty list. With it on, one rect: the shell's, `radius` 20 in Capsule and 14 in Waveform, `shown` false once the pill has hidden. While a width spring runs, the rect's width is the larger of the shell's width when the state changed and the sum of the slots' targets (each `Spring`'s `target`, plus the row's padding and the trace's space), anchored as the pill is: centred, or by its right edge at the right Positions. Once every spring has settled, it is the shell's rect (AC36, AC37).
-- When to send: a `ResizeObserver` on the shell and on the buttons slot, a change of the shown state, of the style, the Position or the look, and the settle of the `show` spring each ask for a send. Sends are joined into one per `requestAnimationFrame` (AC35). Skip a send whose payload equals the last one sent.
+- `glass`: with Liquid Glass off (`glassOn` of `src/lib/look.ts`), an empty list. With it on, one rect: the shell's, `radius` 20 in Capsule and 14 in Waveform, `shown` false once the pill has gone. While a width spring runs towards a wider pill, the rect's width is the sum of the slots' targets (each `Spring`'s `target`, plus the row's padding and the trace's space, at most 480), anchored as the pill is: centred, or by its right edge at the right Positions. So the glass is already there when the pill arrives (AC37). While one runs towards a narrower pill, the rect is the shell's on each frame, so no bare glass stays past the pill's edge for the length of the spring ([Q13](questions.md), AC64). Once every spring has settled, it is the shell's rect (AC36).
+- When to send: a `ResizeObserver` on the shell and on the buttons slot, a change of the shown state, of the style, the Position or the look, and the settle of the `show` spring each ask for a send. Sends are joined into one per `requestAnimationFrame` (AC35). Skip a send whose payload equals the last one sent, with one exception: a `look` event always sends, because the payload holds no tint and Rust applies the new one only on a call (AC63). A new Position moves the shell without resizing it, so no `ResizeObserver` fires: the send must come from the change itself (AC62).
 - The page calls neither `pill_hit` nor `glass_set` (AC38).
 
 ## Rust
@@ -101,6 +102,7 @@ The prototype wins on each ([Q3](questions.md)).
 | The show | A slide | Opacity, an 8-point slide and a scale from 0.94, on the spring. |
 | The primary button | Not said | Blue (`#0A84FF`) with light words, in place of today's white button. |
 | The mic words in Waveform | "Muted" for a muted recording | The same, and no detail for a recording that is not muted. Capsule shows the mic words as they come. |
+| Waveform's Listening and Locked | The hint, and "Adding in" before the seconds | No detail: Listening shows no hint, and Locked shows only "n s". Capsule shows both details. |
 
 ## Where the prototype is not the source
 
@@ -124,13 +126,16 @@ The prototype wins on each ([Q3](questions.md)).
 The test writer changes these expectations with the new tests. Each is a consequence of a criterion, not a new decision.
 
 - `tests/pill.spec.ts`: "Added where you were typing" becomes "Added"; the loops over four styles become two; `.hud.card` goes; `pill_hit` and `glass_set` become `pill_frame`; a locator that used `getByRole("status")` for the pill uses `.hud` or `.spot`, and one that read its text reads the status element.
+- `tests/pill.spec.ts`, "Liquid Glass: a new tint re-dresses the glass, and turning it off takes the glass away": it stays, and expects one more `pill_frame` in place of one more `glass_set` (AC63).
+- `tests/calls.spec.ts`: the names "Local, default", "<provider>, default" and "Transcribe now, default" stay (AC49). A test that relied on Local always coming first follows the new order ([Q14](questions.md)).
 - `tests/meeting.spec.ts`, `tests/calls.spec.ts`: "Writing up your notes…" becomes "Writing up notes", "Couldn’t write up your notes" becomes "Couldn’t write up notes", "Transcribe:" becomes "Transcribe"; the hidden pill is row-height; the "Stays on this Mac" badge on the pill goes and the off-device badge is the chip (Q8); `pill_hit` becomes `pill_frame`.
 - `tests/pill-glass-contrast.spec.ts`: the `.ask` selector goes, both styles run, and the keys' letters are light with Liquid Glass on or off.
-- `tests/pill-settings.spec.ts`: the Style options.
+- `tests/pill-settings.spec.ts`: the Style options. Its fixtures that answer `pill_look_get` with `orb` and save `card` change to `capsule` and `wave`, with "Preview: Capsule pill" and "Preview: Waveform pill": Rust can't answer `orb` after AC1.
+- `tests/select-menu.spec.ts`: the same change. It fakes `pill_look_get` as `orb`, expects the ticked option "Orb" and picks "Card"; it uses `capsule` and "Waveform" in their place.
 - The polls that wait for 13 listeners stay at 13.
 - A spec that tests a spring calls `emulateMedia({ reducedMotion: "no-preference" })` first (A6).
 
 ## Checks before the builder reports
 
 - Rust tests with a time limit, `pnpm check`, clippy with no new warning, `pnpm test:unit`, and the Playwright specs named in `spec.md`.
-- By eye in `pnpm tauri dev` with Liquid Glass on: no glass edge shows past the pill while it changes width. When one does, stop and report it in `build.md`; don't pick another rule for the glass rect.
+- By eye in `pnpm tauri dev` with Liquid Glass on: no glass edge shows past the pill once it has settled or while it gets wider, and while it gets narrower no more than the sliver of one frame's lag. When more shows, stop and report it in `build.md`; don't pick another rule for the glass rect.

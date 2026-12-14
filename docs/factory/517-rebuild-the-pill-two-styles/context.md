@@ -7,7 +7,9 @@
 - [Q5](questions.md): the Settings preview shows a still sample trace.
 - [Q6](questions.md): no partial-failure, crash or second-press state is new; a stored `orb` or `card` reads as `capsule`; no database change.
 - [Q2](questions.md): the four slices. This job is slice 1.
-- [Q7](questions.md), [Q8](questions.md), [Q9](questions.md): open and non-blocking. The spec is built on their recommended options.
+- [Q7](questions.md), [Q8](questions.md), [Q9](questions.md): answered by the owner, each with the recommended option: #506's contrast floors stay, the Off Mac chip shows whenever the Endpoint is off-device, and the status element says the label and the detail.
+- [Q10](questions.md) to [Q14](questions.md): open and non-blocking. The spec is built on their recommended options.
+- [Q15](questions.md) to [Q21](questions.md): what the spec review of cycle 1 fixed from the code and the recorded answers.
 - [#517](https://github.com/dhruvsaxena1998/myna/issues/517): the full design of the rebuild, written before slicing. Its state table, slot rules, `pill_frame` rules and tests are this job's source where the prototype is silent.
 - [#576](https://github.com/dhruvsaxena1998/myna/issues/576): the slices and the shared decisions: the prototype, the icons, today's material, the keys and values that stay.
 - The prototype: `origin/prototype/pill-motion`, `src/routes/prototype-pill/+page.svelte` and `Morph.svelte`. The source of the look and the motion.
@@ -49,7 +51,9 @@
 
 ## New ADR
 
-None. The answers hold no decision that passes the three tests: the two styles and the prototype's look are cheap to change, and the fixed window and the drag belong to #577 and #578.
+- The pill page reports its rects in one message per frame: `pill_frame` carries the click rects and the glass rect together, measured in layout coordinates, and Rust takes the look from memory, not the database. It replaces `pill_hit` and the page's `glass_set`, because two messages measured at different times, and only when a hand-kept list changed, left buttons that took no click (Q21).
+
+The two styles and the prototype's look are cheap to change, so they get no ADR. The fixed window and the drag belong to #577 and #578.
 
 ## Wiki pages
 
@@ -70,7 +74,12 @@ None. The answers hold no decision that passes the three tests: the two styles a
 | Slot | One of the row's five places, in this order: indicator, label, detail, time, buttons. |
 | Indicator | The first slot: level bars, a spinner, a check, a warning, a dot or the glyph; in Waveform's states about the voice, the badge. |
 | Badge | Waveform's round 24-point mark: red with a mic while dictating, red with a dot while recording, grey when paused, muted or writing. |
-| Trace | Waveform's bars of the last mic levels, newest on the right, between the detail and the time. |
+| Trace | Here, Waveform's bars of the last mic levels, newest on the right, between the detail and the time. Not `GLOSSARY.md`'s Trace, the record of one dictation, which `feedback_set` and the Ask's `trace` id name. |
+| Locked | The row "Locked, last 30 s": a tap-mode dictation in its last 30 seconds, with the countdown. Not the whole of tap mode, which is the row "Listening, tap". |
+| Hidden | The recording pill after its hide button: the rows Hidden and Hidden, paused, drawn as the glyph. It still shows and takes clicks. |
+| Gone | No pill shows: `shown()` returns nothing and the fade has ended. The opposite of Hidden for the click rects: a pill that has gone has none. |
+| Glyph | The Myna mark, the only content of the two Hidden rows. |
+| Off Mac chip | The text chip "Off Mac" inside the provider's button on the Transcribe question, named "Sends audio off this Mac" for screen readers. |
 | Shell | The pill's outer element: its fill, corners and size. |
 | Prototype | The approved design on the branch `prototype/pill-motion`, route `/prototype-pill`. |
 | `shown()` | The pure function in `src/lib/pillState.ts` that picks which state the pill draws. |
@@ -81,6 +90,7 @@ None. The answers hold no decision that passes the three tests: the two styles a
 | Status element | The visually hidden `role="status"` element that holds the shown state's words for VoiceOver. |
 | Liquid Glass | macOS 26's native glass, an Experimental switch. With it on, Rust puts a glass view behind the pill. |
 | Glass opacity | The slider that sets how dark the pill's flat tint is, from 0.63 to 0.9. |
-| Ask | The state after a dictation with Rating prompt on: Added, with the thumbs up and thumbs down buttons. |
+| Ask | The state after a dictation with Rating prompt on: Added, or Added without cleanup with its reason, with the thumbs up and thumbs down buttons. |
 | Mic words | How a meeting's mic is, in words from the backend, such as "Mic live" or "Muted · mirrored from Google Meet". |
 | Fixture | The state table of `spec.md`, each row in each style, as the Playwright specs play it. |
+| Worst-case fixture | The fixture's rows with the longest payloads: mic words of 60 characters, a provider name of 40 characters with Skip and the Off Mac chip, a clock past 60:00, a title, hint and reason of 80 characters each, and the Shortcut `Control+Alt+Shift+Space` with a right-side Alt. |

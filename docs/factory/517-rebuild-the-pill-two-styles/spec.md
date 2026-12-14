@@ -9,7 +9,7 @@ created: 2026-12-14
 
 Slice 1 of #576. The [pill](context.md#glossary) is rebuilt as one component in two [styles](context.md#glossary), Capsule and Waveform, with the look and motion of the approved [prototype](context.md#glossary): five [slots](context.md#glossary) on springs, text that ends in "…", no pill wider than 480 points, line icons and no emoji. The page reports its click and glass rects in one message, [`pill_frame`](context.md#glossary), so every button takes clicks.
 Out of scope: the 480 × 170 window and placement (#577), the drag and its lift (#578), the live card and its lines (#579).
-Risk tier: high. 61 criteria: 47 by test, 8 by reading, 3 by screenshot, 3 after apply.
+Risk tier: high. 69 criteria: 55 by test, 8 by reading, 3 by screenshot, 3 after apply.
 
 ## Problem
 
@@ -30,12 +30,12 @@ How: [design.md](design.md). The look and motion are the prototype's ([Q3](quest
 - **Two styles.** Settings › Voice typing › Pill offers Capsule and Waveform. Orb and Card are gone. A stored `orb` or `card` shows as Capsule. Saving any choice in Settings then stores `capsule`. The keys `pill_style` and `pill_place` and the values `capsule` and `wave` stay as they are.
 - **One row of five slots.** Every state is the same row: indicator, label, detail, time, buttons, in that order. A state change moves only the slots that change. Each slot's width follows its content on a spring, and new content cross-fades in over 170 ms, so the pill glides between sizes.
 - **One size per style.** The row is 40 points high in Capsule and 44 in Waveform, in every state. Text is 13 px. Buttons are 28 points high in Capsule and 30 in Waveform. A button that ends the row sits 6 points from the pill's edge in Capsule and 7 in Waveform.
-- **A pill is never wider than 480 points.** A label longer than 160 points, a detail longer than 200 points and a provider name longer than 110 points end in "…".
+- **A pill is never wider than 480 points.** A label longer than 160 points, a detail longer than 200 points and a provider name longer than 110 points end in "…". When a row with every slot at its maximum would still pass 480 points, the detail gives way: it gets the width that is left and ends in "…" sooner, and no other slot is cut ([Q11](questions.md)). Capsule's Listening hint has no 200-point maximum, so a long [Shortcut](../../../GLOSSARY.md#shortcuts) shows in full ([Q12](questions.md)).
 - **Every button is in the row,** the thumbs buttons included, so it is inside the pill and inside the window.
 - **Icons, not emoji.** Every button without words and every status mark is one of the prototype's line icons: thumbs up, thumbs down, hide, pause, play, stop, close, check, warning.
-- **Waveform.** In the states about the voice (Listening, Locked, Recording, Paused, Writing, Cleaning up) the indicator is a round badge, and a [trace](context.md#glossary) of the last mic levels fills the space up to the time. Listening, Locked, Recording and Paused have no label. Writing and Cleaning up keep theirs. A muted recording shows "Muted" as its detail, a grey badge with a slashed mic and a flat trace. Every other state is drawn as in Capsule, at Waveform's sizes.
+- **Waveform.** In the states about the voice (Listening, Locked, Recording, Paused, Writing, Cleaning up) the indicator is a round badge, and a [trace](context.md#glossary) of the last mic levels fills the space up to the time. Listening, [Locked](context.md#glossary), Recording and Paused have no label and no detail, as in the prototype ([Q3](questions.md)): Listening shows no hint, Locked shows only its "n s", and a recording shows no mic words. Writing and Cleaning up keep their label. A muted recording shows "Muted" as its detail, a grey badge with a slashed mic and a flat trace, also while it is paused or Stop? shows. Every other state is drawn as in Capsule, at Waveform's sizes.
 - **Both styles draw every meeting state.** The hidden recording pill is a row-height pill with the Myna glyph, in place of today's upright bubble.
-- **Every button takes clicks, at every width.** The click area follows the pill on every frame its size changes. With Liquid Glass on, the glass stays behind the pill and doesn't fade when buttons appear.
+- **Every button takes clicks, at every width.** The click area follows the pill on every frame its size changes. It also follows a new Position or style while the pill shows. With Liquid Glass on, the glass stays behind the pill, doesn't fade when buttons appear, and takes a new tint at once.
 - **VoiceOver** hears a state's words once, from a hidden status element, and never the clock, a countdown or the trace ([Q9](questions.md)).
 - **Reduce Motion** turns off the springs, the cross-fade, the show slide, the pulses, the spinner's turn and the Writing wave. It is followed while the pill shows. The live trace still follows the voice.
 - **The Settings preview** is the same component as the pill, with the same material, in both styles. It shows Listening with a still sample trace ([Q5](questions.md)).
@@ -56,10 +56,12 @@ The states, slot by slot. "—" is an empty slot. This table is the contract, an
 | Ask | check | Added | — | — | thumbs up, thumbs down |
 | After thumbs up | check | Added | — | — | thumbs up, pressed |
 | After thumbs down | check | Added | — | — | thumbs down, pressed; Fix it |
+| Ask, after Added without cleanup | warning | Added without cleanup | the reason | — | thumbs up, thumbs down |
 | Call detected | live dot | Meeting detected or Huddle detected | what it is, such as Chrome | — | Start notes, close |
 | Recording | record dot | Recording | the mic words when there are any | clock | hide, pause, stop |
 | Stop? | record dot | Recording | the mic words when there are any | clock | hide, pause, Stop? |
 | Paused | grey dot | Paused | — | clock | hide, resume, stop |
+| Paused, Stop? | grey dot | Paused | — | clock | hide, resume, Stop? |
 | Hidden | glyph | — | — | — | — |
 | Hidden, paused | grey glyph | — | — | — | — |
 | Call ended | record dot | Call ended | Stopping in | n s | Keep recording, Stop now |
@@ -71,7 +73,16 @@ The states, slot by slot. "—" is an empty slot. This table is the contract, an
 | Notes failed | warning | Couldn’t write up notes | the reason | — | Try again, close |
 | Notes failed, unread pick | warning | Couldn’t write up notes | the reason | — | Open, close |
 
-The provider's button carries the Off Mac chip when the Endpoint is [off-device](../../../GLOSSARY.md#ai), in either order ([Q8](questions.md)).
+The provider's button carries the [Off Mac chip](context.md#glossary) when the Endpoint is [off-device](../../../GLOSSARY.md#ai), in either order ([Q8](questions.md)).
+
+How to read the table:
+
+- **Dictation rows and meeting rows.** The rows from Listening to Ask, after Added without cleanup are the dictation rows. The Error row is one of them: a meeting warning comes through the same state. The rows from Call detected to the end are the meeting rows, the two Hidden rows included.
+- **The Ask after a fallback** ([Q10](questions.md)). When the thumbs buttons follow Added without cleanup, the pill keeps the warning, the label and the reason, as today. After thumbs up and after thumbs down it keeps them too, with the buttons of those two rows.
+- **A pressed thumbs button is disabled,** as today: a second press does nothing.
+- **A recording's states combine.** Paused, muted and Stop? can hold together, as today: Stop? only changes the stop button, and it goes back to stop after 3 s with no second press.
+- **The Transcribe question's order** ([Q14](questions.md)). The button of the question's default comes first and is the primary button: Local first when the default is Local, the provider first when it is the provider. Now is the primary button of its row.
+- **In Waveform** the rows about the voice differ as *Waveform* above says. The status element says the table's label and detail in both styles (AC47).
 
 ## Must never happen
 
@@ -85,8 +96,10 @@ None of these is of class security or data loss: the pill draws state and stores
    - the pill is sliding in when it is measured: [AC34](#the-click-area-and-the-glass)
    - the pointer moves from one click rect to another: [AC39](#the-click-area-and-the-glass), [AC40](#the-click-area-and-the-glass)
    - rects are cleared and set again before the poll has seen the clear: [AC41](#the-click-area-and-the-glass)
+   - the Position or the style changes while a meeting pill shows, so the pill moves and keeps its size: [AC62](#the-click-area-and-the-glass)
+   - several states follow each other faster than the springs: [AC65](#state-changes)
 2. **The pill's window blocks a click on the app underneath, where no button and no meeting pill is drawn** ([#517](https://github.com/dhruvsaxena1998/myna/issues/517)). Failure states:
-   - the pill hides: [AC33](#the-click-area-and-the-glass)
+   - the pill has gone: [AC33](#the-click-area-and-the-glass)
    - a dictation state with no buttons shows: [AC33](#the-click-area-and-the-glass)
    - no rect is set while the poll's last pass runs: [AC39](#the-click-area-and-the-glass), [AC41](#the-click-area-and-the-glass)
 3. **A stored pill style breaks the pill, in this build or an older one** ([Q6](questions.md); `AGENTS.md`, *Compatibility*). Failure states:
@@ -98,6 +111,8 @@ None of these is of class security or data loss: the pill draws state and stores
 4. **Text or a button is drawn past the pill's edge, or the pill is wider than 480 points** ([Q4](questions.md)). Failure states:
    - the longest payloads in every state: [AC11](#every-state-slot-by-slot), [AC12](#every-state-slot-by-slot)
    - a label, a detail or a provider name past its maximum: [AC13](#every-state-slot-by-slot)
+   - a row whose slots at their maximums pass 480 points (Notes failed, Stop?, Call detected, the Ask after a fallback): [AC12](#every-state-slot-by-slot), [AC67](#every-state-slot-by-slot)
+   - the longest Shortcut in the Listening hint: [AC11](#every-state-slot-by-slot), [AC13](#every-state-slot-by-slot)
 5. **VoiceOver announces the clock or a countdown each second** ([#517](https://github.com/dhruvsaxena1998/myna/issues/517), [Q9](questions.md)). Failure states:
    - the clock ticks while Listening or Recording shows: [AC48](#voiceover)
    - a countdown runs in Locked, Call ended or Transcribe: [AC48](#voiceover)
@@ -105,7 +120,7 @@ None of these is of class security or data loss: the pill draws state and stores
 
 ## Acceptance criteria
 
-"The fixture" is the state table of *What changes*, each row in each style. "The worst-case fixture" is the same rows with the longest payloads: mic words of 60 characters, a provider name of 40 characters with Skip and the Off Mac chip, a clock past 60:00, and a title, hint and reason of 80 characters each. The page's selectors are in [design.md](design.md#selectors-the-tests-use).
+[The fixture](context.md#glossary) and [the worst-case fixture](context.md#glossary) are defined in `context.md`. A pill that has [gone](context.md#glossary) is one that shows nothing; the [Hidden](context.md#glossary) rows are the recording pill drawn as the glyph. The page's selectors are in [design.md](design.md#selectors-the-tests-use).
 
 ### The two styles
 
@@ -122,20 +137,23 @@ None of these is of class security or data loss: the pill draws state and stores
 
 | AC | Check | Criterion |
 |---|---|---|
-| AC7 | [test] | In Capsule, each row of the fixture shows what the table says in each slot: the indicator's kind, the label's text, the detail's text, the time's kind, and the buttons by their accessible names in the table's order. A slot the table leaves empty is 0 points wide. Proved by: `tests/pill-states.spec.ts`, `capsule: each state shows the table's slots`. |
-| AC8 | [test] | In Waveform, the rows Listening (hold and tap), Locked, Recording, Stop? and Paused show the badge and the trace and have an empty label slot. Writing and Cleaning up show the badge, the trace and their label. A muted recording has the detail "Muted", and every bar of its trace is 3 points high. Proved by: `tests/pill-states.spec.ts`, `wave: the voice states show the badge and the trace`. |
+| AC7 | [test] | In Capsule, each row of the fixture shows what the table says in each slot: the indicator's kind, the label's text, the detail's text, the time's kind, and the buttons by their accessible names (AC49) in the table's order. A slot the table leaves empty is 0 points wide. Proved by: `tests/pill-states.spec.ts`, `capsule: each state shows the table's slots`. |
+| AC8 | [test] | In Waveform, the rows Listening (hold and tap), Locked, Recording, Stop?, Paused and Paused, Stop? show the badge and the trace and have an empty label slot and an empty detail slot, also for a recording with mic words such as "Mic live". Locked keeps its time, "n s". Writing and Cleaning up show the badge, the trace and their label. A muted recording has the detail "Muted", a grey badge, and every bar of its trace 3 points high, also while Stop? shows. Proved by: `tests/pill-states.spec.ts`, `wave: the voice states show the badge and the trace`. |
 | AC9 | [test] | In Waveform, every other row of the fixture shows the same slots as in Capsule, with the small indicator, no badge and no trace. Proved by: `tests/pill-states.spec.ts`, `wave: the other states show the table's slots`. |
 | AC10 | [test] | In Waveform, the trace is the same DOM element from Listening to Writing to Cleaning up. Proved by: `tests/pill-states.spec.ts`, `wave: the trace stays in place from Listening to Writing`. |
 | AC11 | [test] | For each row of the worst-case fixture in each style, every text and every button is inside the pill, at least 3 points from its left and right edges, and nothing is drawn outside the window. Proved by: `tests/pill-states.spec.ts`, `the longest payloads stay inside the pill`. |
 | AC12 | [test] | For each row of the worst-case fixture in each style, the pill is at most 480 points wide. Proved by: `tests/pill-states.spec.ts`, `no state is wider than 480 points`. |
-| AC13 | [test] | A label wider than 160 points, a detail wider than 200 points and a provider name wider than 110 points are cut to that width and end in "…". The Off Mac chip of a cut provider name still shows in full. Proved by: `tests/pill-states.spec.ts`, `long text ends in an ellipsis`. |
+| AC13 | [test] | A label wider than 160 points, a detail wider than 200 points and a provider name wider than 110 points are cut to that width and end in "…". The Off Mac chip of a cut provider name still shows in full. Capsule's Listening hint is not cut at 200 points: with the worst-case fixture's Shortcut it shows in full, keycaps included ([Q12](questions.md)). Proved by: `tests/pill-states.spec.ts`, `long text ends in an ellipsis`. |
 | AC14 | [test] | The pill is 40 points high in every row of the fixture in Capsule, and 44 points high in every row in Waveform, the two hidden rows included. Proved by: `tests/pill-states.spec.ts`, `one row height per style`. |
 | AC15 | [test] | In each row of the fixture that has buttons, the right edge of the last button is 6 points from the pill's right edge in Capsule and 7 points in Waveform. Proved by: `tests/pill-states.spec.ts`, `a trailing button sits at the style's inset`. |
 | AC16 | [test] | In every row of the fixture in each style, the pill's text holds no emoji character, and each button with no words holds one `svg` icon. Proved by: `tests/pill-states.spec.ts`, `icons, never emoji`. |
 | AC17 | [test] | The hidden recording pill shows only the glyph and has no button. A click on it with no drag shows Recording again. Proved by: `tests/meeting.spec.ts`, `the hidden pill is a row-height pill with the glyph, and a click opens it`. |
-| AC18 | [test] | Each button of the fixture calls the backend command it calls today with the same arguments: thumbs up and thumbs down `feedback_set`, Fix it `dictation_fix`, Start notes `call_start`, close on Call detected `call_dismiss`, pause and resume `meeting_pause`, Stop? `call_stop`, Keep recording `call_keep`, Stop now `call_stop`, Local, the provider and Now `meeting_stt_choose`, Skip `meeting_stt_skip`, Open `meeting_open`, Try again `meeting_retry`. Proved by: `tests/pill-states.spec.ts`, `each button calls today's command`. |
-| AC19 | [screenshot] | Capsule in each row of the fixture, beside the prototype's same state: the same sizes, corners, type, colours and icons. |
-| AC20 | [screenshot] | Waveform in each row of the fixture, beside the prototype's same state: the same sizes, corners, type, colours and icons. |
+| AC18 | [test] | Each button of the fixture that calls a backend command today calls it with the same arguments: thumbs up and thumbs down `feedback_set`, Fix it `dictation_fix`, Start notes `call_start`, close on Call detected `call_dismiss`, pause and resume `meeting_pause`, Stop? `call_stop`, Keep recording `call_keep`, Stop now `call_stop`, Local, the provider and Now `meeting_stt_choose`, Skip `meeting_stt_skip`, Open `meeting_open`, Try again `meeting_retry`. Proved by: `tests/pill-states.spec.ts`, `each button calls today's command`. |
+| AC67 | [test] | In each row of the worst-case fixture in each style whose detail is longer than the width it gets, the pill is 480 points wide within 1 point or the detail is 200 points wide, the detail ends in "…", and the label, the time and every button show in full ([Q11](questions.md)). Proved by: `tests/pill-states.spec.ts`, `only the detail gives way at 480 points`. |
+| AC68 | [test] | A pressed thumbs button is disabled: after thumbs up, and after thumbs down, a second click on the pressed button sends no `feedback_set`. Proved by: `tests/pill-states.spec.ts`, `a pressed thumbs button takes no second press`. |
+| AC69 | [test] | The buttons that call no backend command do what they do today. Hide shows the Hidden row. The first press on stop shows Stop? and calls nothing, and with no second press the row shows stop again after 3 s, also while paused. Close on Notes saved and on Notes failed makes the pill go. Proved by: `tests/pill-states.spec.ts`, `hide, the first stop and close call no command`. |
+| AC19 | [screenshot] | Capsule in each row of the fixture, beside the prototype's same state: the same sizes, corners, type, colours and icons, except the points under [*Where the prototype is not the source*](design.md#where-the-prototype-is-not-the-source). |
+| AC20 | [screenshot] | Waveform in each row of the fixture, beside the prototype's same state: the same sizes, corners, type, colours and icons, except the points under [*Where the prototype is not the source*](design.md#where-the-prototype-is-not-the-source). |
 
 ### State changes
 
@@ -147,12 +165,14 @@ None of these is of class security or data loss: the pill draws state and stores
 | AC24 | [test] | Reduce Motion is followed while the page is open: after `emulateMedia` turns it on with no reload, the next state change reaches its final width within one animation frame. Proved by: `tests/pill-states.spec.ts`, `Reduce Motion is followed live`. |
 | AC25 | [test] | With Reduce Motion on, the record dot, the live dot, the spinner and the badge's marks run no CSS animation, and the Writing trace doesn't move. In Listening the newest bar of the trace still follows a `dictation-level` event. Proved by: `tests/pill-states.spec.ts`, `Reduce Motion: nothing pulses, and the live trace still moves`. |
 | AC26 | [test] | The pill hides after the same times as today: Added after 1.6 s, Added without cleanup after 2.6 s, an error after 4 s, Ask after 4 s, 1.2 s after thumbs up, 4 s after thumbs down, at most 8 s while the pointer is over the buttons and 1.5 s after it leaves, and Notes saved after 8 s. Proved by: `tests/pill.spec.ts`, `the pill hides after the same times as today`. |
+| AC65 | [test] | With Reduce Motion off, after Listening, Writing, Added and Ask are sent 50 ms apart, the settled pill shows only Ask's slots: each slot holds one content element, no text or button of an earlier state is left, and the pill is as wide as Ask shown alone, within 1 point. Proved by: `tests/pill-states.spec.ts`, `a quick run of states settles on the last one`. |
+| AC66 | [test] | With Reduce Motion off, while the pill goes after Added, on every animation frame until its opacity is 0 its label is still "Added" and its width is the same within 1 point. Proved by: `tests/pill-states.spec.ts`, `the pill keeps its state while it goes`. |
 
 ### Which state shows
 
 | AC | Check | Criterion |
 |---|---|---|
-| AC27 | [test] | `shown()` returns the dictation state whenever a dictation state or the Ask shows, whatever the meeting state is. With no dictation state it returns, in this order: Call ended for a recording whose call is ending; the recording's state (Recording, Stop?, Paused, Hidden, Hidden paused); Call detected; Transcribe; the notes' state; nothing. One case for each pair of a dictation state (none, Listening, Writing, Cleaning up, Added, Added without cleanup, Error, Ask) and a meeting state (none, Call detected, Recording, Stop?, Paused, Hidden, Call ended, Transcribe, Writing up notes, Notes saved, Notes failed). Proved by: `tests/pill-state.node-test.mjs`, `each pair of a dictation state and a meeting state`. |
+| AC27 | [test] | `shown()` returns the dictation state whenever a dictation state or the Ask shows, whatever the meeting state is. With no dictation state it returns, in this order: Call ended for a recording whose call is ending; the recording's state (Recording, Stop?, Paused, Hidden, Hidden paused); Call detected; Transcribe; the notes' state; nothing. One case for each pair of a dictation state (none, Listening, Writing, Cleaning up, Added, Added without cleanup, Error, Ask, Ask after Added without cleanup) and a meeting state (none, Call detected, Recording, Stop?, Paused, Hidden, Call ended, Transcribe, Writing up notes, Notes saved, Notes failed). The Ask after Added without cleanup carries the fallback's reason. Paused, muted and Stop? combine: one more case has all three set and returns a recording that is paused, muted and asking. Proved by: `tests/pill-state.node-test.mjs`, `each pair of a dictation state and a meeting state`. |
 | AC28 | [test] | With `showPill` off, `shown()` returns nothing for a recording, Call ended for a recording whose call is ending, and Transcribe for a question. Proved by: `tests/pill-state.node-test.mjs`, `showPill off hides the recording and keeps the call ending and the question`. |
 | AC29 | [reading] | `src/routes/pill/+page.svelte` picks the state to draw only by calling `shown()` from `src/lib/pillState.ts`. `shown()` reads no clock and nothing outside its arguments. |
 
@@ -163,12 +183,15 @@ None of these is of class security or data loss: the pill draws state and stores
 | AC30 | [test] | While Ask shows, the `hits` of the last `pill_frame` contain the box of each thumbs button. After thumbs down they contain the pressed button and Fix it. Proved by: `tests/pill.spec.ts`, `the thumbs buttons are inside the click rects`. |
 | AC31 | [test] | In each meeting row of the fixture in each style, once the pill has settled, the `hits` of the last `pill_frame` are one rect equal to the pill's box, within 1 point. Proved by: `tests/pill-states.spec.ts`, `a meeting pill's click rect is the pill`. |
 | AC32 | [test] | When the recording's clock goes from 9:59 to 10:00 and the pill gets wider, a later `pill_frame` has the rect of the wider pill, and the Stop button's box is inside it. Proved by: `tests/meeting.spec.ts`, `the click rect follows the clock from 9:59 to 10:00`. |
-| AC33 | [test] | The `hits` of the last `pill_frame` are empty once the pill has hidden, and in each dictation row of the fixture that has no buttons. Proved by: `tests/pill.spec.ts`, `no click rect when the pill has no buttons or is hidden`. |
+| AC33 | [test] | The `hits` of the last `pill_frame` are empty once the pill has gone, and in each dictation row of the fixture that has no buttons. Proved by: `tests/pill.spec.ts`, `no click rect when the pill has no buttons or has gone`. |
 | AC34 | [test] | With Reduce Motion off, every `pill_frame` sent while the pill slides in has the same `y` and `h` for the pill's rect as the one sent after it settled. Proved by: `tests/pill.spec.ts`, `the rects are layout coordinates, not moved by the slide`. |
 | AC35 | [test] | With Reduce Motion off, while a width spring runs on a meeting pill the page sends more than one `pill_frame`, at most one per animation frame, and the last one equals the settled pill's box, within 1 point. Proved by: `tests/pill-states.spec.ts`, `the click rect follows a width spring, once per frame at most`. |
-| AC36 | [test] | With Liquid Glass on, the `glass` of the last `pill_frame` is one rect: the settled pill's box, a radius of 20 in Capsule and 14 in Waveform, and `shown` true while the pill shows and false once it has hidden. With Liquid Glass off, `glass` is empty. Proved by: `tests/pill.spec.ts`, `Liquid Glass: the glass rect is the pill`. |
-| AC37 | [test] | With Liquid Glass on and Reduce Motion off, on the change from Added to Ask every `pill_frame` sent before the pill settles has a glass rect as wide as the wider of the pill before and after the change, within 1 point. Proved by: `tests/pill.spec.ts`, `Liquid Glass: the glass is the larger size while the pill changes width`. |
+| AC36 | [test] | With Liquid Glass on, the `glass` of the last `pill_frame` is one rect: the settled pill's box, a radius of 20 in Capsule and 14 in Waveform, and `shown` true while the pill shows and false once it has gone. With Liquid Glass off, `glass` is empty. Proved by: `tests/pill.spec.ts`, `Liquid Glass: the glass rect is the pill`. |
+| AC37 | [test] | With Liquid Glass on and Reduce Motion off, on the change from Added to Ask, a change to a wider pill, every `pill_frame` sent before the pill settles has a glass rect as wide as the wider of the pill before and after the change, within 1 point. Proved by: `tests/pill.spec.ts`, `Liquid Glass: the glass is the larger size while the pill changes width`. |
 | AC38 | [test] | The pill page never calls `pill_hit` or `glass_set`. Proved by: `tests/pill.spec.ts`, `the pill page reports only pill_frame`. |
+| AC62 | [test] | While Recording shows, after a `pill-look` event with a new Position the `hits` of the last `pill_frame` are the pill's box at its new place, within 1 point. After one with a new style they are the pill's new box, and with Liquid Glass on the glass rect has the new box and the new style's radius. Proved by: `tests/pill-states.spec.ts`, `the rects follow a new Position and a new style`. |
+| AC63 | [test] | With Liquid Glass on and the pill showing, a `look` event that changes only the highlight colour, with every rect unchanged, makes the page send one more `pill_frame`. A `look` event that turns Liquid Glass off sends one with an empty `glass`. Proved by: `tests/pill.spec.ts`, `Liquid Glass: a new tint re-dresses the glass, and turning it off takes the glass away`. |
+| AC64 | [test] | With Liquid Glass on and Reduce Motion off, on the change from Stop? back to Recording, a change to a narrower pill, the glass rects sent before the pill settles get narrower and never wider, more than one width is sent, and the last is the settled pill's box, within 1 point ([Q13](questions.md)). Proved by: `tests/pill.spec.ts`, `Liquid Glass: the glass follows a pill that gets narrower`. |
 | AC39 | [test] | In Rust, the pointer counts as over the pill when it is inside any one of several rects, and never when no rect is set. Proved by: `src-tauri/src/pill.rs`, `the_pointer_is_over_any_of_several_rects`. |
 | AC40 | [test] | In Rust, `pill-hover` is due only when the window starts or stops taking the mouse: a pointer that moves from one rect to another gives no event. Proved by: `src-tauri/src/pill.rs`, `pill_hover_is_sent_only_when_the_window_starts_or_stops_taking_the_mouse`. |
 | AC41 | [test] | In Rust, the poll starts when rects are set and no poll runs, doesn't start again while one runs (also when the rects were cleared and set again before the poll's next pass), and ends on the pass that finds no rect. Proved by: `src-tauri/src/pill.rs`, `the_poll_starts_once_and_ends_when_no_rect_is_set`. |
@@ -182,9 +205,9 @@ None of these is of class security or data loss: the pill draws state and stores
 
 | AC | Check | Criterion |
 |---|---|---|
-| AC47 | [test] | The pill page has one element with `role="status"`. It is visually hidden, and its text is the shown state's words as [Q9](questions.md)'s option (c) defines them, for each row of the fixture in each style. It is empty when no pill shows. Proved by: `tests/pill-states.spec.ts`, `the status element says each state's words`. |
+| AC47 | [test] | The pill page has one element with `role="status"`. It is visually hidden, and for each row of the fixture its text is the row's label and detail from the table, joined by one space, and the same in both styles, also where Waveform draws no label or detail. Three exceptions ([Q9](questions.md)): the details "Adding in" and "Stopping in" are left out; the two Hidden rows say "Recording" and "Recording paused"; the Shortcut's keys are said by name, as in "Release Option Space to paste". It is empty when no pill shows. Proved by: `tests/pill-states.spec.ts`, `the status element says each state's words`. |
 | AC48 | [test] | The status element's text doesn't change across 3 s of clock ticks in Listening, Locked, Recording, Call ended and Transcribe. Proved by: `tests/pill-states.spec.ts`, `the status text does not change with the clock`. |
-| AC49 | [test] | The pill's shell has no `role="status"` and no `aria-live`. Its buttons keep today's accessible names: Good dictation, Bad dictation, Fix it, Hide recording pill, Pause recording, Resume recording, Stop recording, Stop recording now, Dismiss, and the words of each button that has words. Proved by: `tests/pill-states.spec.ts`, `the shell is not a live region and its buttons are named`. |
+| AC49 | [test] | The pill's shell has no `role="status"` and no `aria-live`. Its buttons keep today's accessible names: Good dictation, Bad dictation, Fix it, Hide recording pill, Pause recording, Resume recording, Stop recording, Stop recording now, Dismiss, and the words of each button that has words. The default button of the Transcribe question keeps ", default" at the end of its name, as today: "Local, default", "Transcribe now, default" and, for the provider, its name then ", default". A provider's button with the Off Mac chip also has "Sends audio off this Mac" in its name, after the provider's name. Proved by: `tests/pill-states.spec.ts`, `the shell is not a live region and its buttons are named`. |
 | AC50 | [after apply] | In the installed app with VoiceOver on, a dictation from Listening to Added is announced once per state, and the clock is not announced. |
 
 ### The Settings preview
@@ -203,7 +226,7 @@ None of these is of class security or data loss: the pill draws state and stores
 | AC55 | [test] | A press and a move of 4 points or more on a meeting pill, outside its buttons, calls `plugin:window\|start_dragging` once, and the page never calls `pill_drag`. Proved by: `tests/meeting.spec.ts`, `a drag on a meeting pill moves the window as today`. |
 | AC56 | [test] | In onboarding, a `dictation` event with `{ state: "listening" }` marks the key test as heard. Proved by: `tests/onboarding.spec.ts`, `a listening event marks the key test as heard`. |
 | AC57 | [test] | With Liquid Glass on at Glass opacity 0, 50 and 100, and with it off, the pill's fill is `rgb(28, 28, 30)` at today's opacity for that setting, its main words read at 4.5:1 over a white desktop and every other word and icon at 3:1, in each style, for Listening, Recording, Call detected, Call ended, Notes saved, Transcribe and Ask ([Q7](questions.md)). Proved by: `tests/pill-glass-contrast.spec.ts`, `the <state> pill reads over a white desktop`. |
-| AC58 | [test] | The Listening detail draws the shortcut's keycaps, and a sided modifier keeps its small L or R. Proved by: `tests/pill.spec.ts`, `AC91: right ⌥ shows its R on the pill, and a key with no side none (Q51)`. |
+| AC58 | [test] | In Capsule, the Listening detail draws the shortcut's keycaps, and a sided modifier keeps its small L or R. Proved by: `tests/pill.spec.ts`, `AC91: right ⌥ shows its R on the pill, and a key with no side none (Q51)`. |
 | AC59 | [reading] | The change has no database migration and adds or renames no `setting` key. `tauri.conf.json` keeps the pill window at 720 × 100, and `pill::place` is unchanged. |
 | AC60 | [reading] | The change has no `src/routes/prototype-pill/` folder and no `pill_drag` command. |
 | AC61 | [reading] | The pages under `## Wiki pages` of [context.md](context.md#wiki-pages), `README.md` and `DESIGN.md`'s HUD pill entry say what the pill does after this change: the two styles, and the **Code:** line with the new files. |
@@ -238,3 +261,5 @@ Tier: **high**.
 - A6: Playwright runs every spec in WebKit with Reduce Motion on, so a test of the springs must turn it off first. settled: `playwright.config.ts:6`.
 - A7: Stop? keeps the recording's mic words in the detail slot, though the issue's table shows "—" there. settled: `src/routes/pill/+page.svelte:249` (today Stop? changes only the button, and the words stay).
 - A8: The Transcribe now row also offers Skip when the question offers it, though the issue's table lists only Now. settled: `src/routes/pill/+page.svelte:261` (today Skip shows whenever `choice.skip` is set, with or without a saved Endpoint).
+- A9: `requestAnimationFrame` and Svelte's `Spring` run on every frame in the real pill window: a panel that never becomes key, ignores the mouse and shows while another app is in front. Every click rect is sent from a `requestAnimationFrame`. probe needed: in a dev build, start a dictation with another app in front, and log from the pill page the number of `requestAnimationFrame` callbacks per second for 3 s while Listening shows; it must stay at 55 or more. A4's probe runs in an ordinary window with Myna in front and doesn't prove this.
+- A10: `pill_frame` calls reach Rust in the order the page sent them, so a late older call can't leave a stale click rect after the pill settled. probe needed: in a dev build, send a counter with each `pill_frame` during a width spring (Recording to Stop? and back, 20 times), log it in the command, and check it never goes down.
