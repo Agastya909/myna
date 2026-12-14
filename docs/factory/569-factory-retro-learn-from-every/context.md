@@ -51,7 +51,7 @@
 | Recurring | A pattern that another job's retro also lists, whatever order the retros ran in. |
 | Filed | A proposal the owner picked, now a GitHub issue; `filed` holds its number. |
 | Fix | The job of a filed issue. Its merge time is its ledger's `computed`. |
-| Owner message | A message the owner typed in a foreman session of the job: a `prompt` line of the job log with `owner: true`, and its line in the Claude Code transcript. |
+| Owner message | A message the owner typed in a foreman session of the job: a `prompt` line of the job log with `owner: true`, and each typed line of its prompt id in the Claude Code transcript, never a compaction summary. |
 | Transcripts root | The folder of Claude Code's transcripts: `$CLAUDE_CONFIG_DIR/projects`, else `~/.claude/projects`. |
 | Foreman | The owner's own Claude Code session that runs the job (`SKILL.md`). |
 | Ledger | A job's numbers. See `GLOSSARY.md`, **Ledger**. |

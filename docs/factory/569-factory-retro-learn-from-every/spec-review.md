@@ -1,3 +1,29 @@
+## Cycle 3 (full)
+
+### Goal, in my words
+
+**Goal:** When a factory job ends, merged or abandoned, a `retro.md` reaches `main` with the job's misses, each tagged by a pattern and the stage that should have caught it, and at most 3 proposals for the factory's own skills and agents, ranked by the cost they save times the jobs that show them. The owner's typed messages feed the retro only as one-line paraphrases. The owner files the proposals worth doing as issues with one answer, now or later, and `/factory retros` shows which patterns come back and whether they stopped after their fix merged.
+
+**Problem:** Nothing looks back at a finished job. Lessons reach the skills only when a job hurts enough that someone writes a rule by hand, and nobody counts what recurs, so nobody knows whether a rule worked.
+
+**Not asked:** `CODE_STANDARDS.md` rules; a retro that changes a skill by itself; #570 to #575; a dashboard; the backfill run inside this job.
+
+**Unsure:** nothing.
+
+Differences from Q1: none.
+
+### Gaps
+
+No gaps.
+
+This cycle first carried the owner's answer to Q21 into the pack, as the foreman asked: A2 is settled by `proof.md` with the new rule (no `isCompactSummary` line, every typed line of a prompt kept), A13 names the `per_page=100` lookup, AC9 adds a compaction summary and a prompt with two typed lines to its fixture, the first *Must never happen* item names the compaction summary as a failure state, design.md *`pnpm factory:messages`* step 4 keeps every matching line and leaves out summaries, and the context glossary's **Owner message** says the same. Then the full check read the pack fresh: checks 1 to 13 hold, every *Must never happen* failure state names a criterion, and no likely way at the low tier is uncovered. The quote check reads the same lines the agent gets, so it stays in step with the new rule.
+
+### Notes for the builder
+
+- A transcript line can show up twice (a forked or resumed session copies earlier lines): drop a repeat by its `uuid`, so each owner message prints once.
+- Build the AC9 fixture's compaction summary as the proof saw it: `type: "user"`, `isCompactSummary: true`, `isVisibleInTranscriptOnly: true`, a long string content, and the owner prompt's `promptId`.
+- The notes of cycles 1 and 2 still stand.
+
 ## Cycle 2 (focused, then full)
 
 ### Goal, in my words
