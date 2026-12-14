@@ -1,5 +1,41 @@
 # Spec review
 
+## Cycle 3 (focused, then full)
+
+Focused on what cycle 2's fix changed (Q22 to Q24) and what those lines touch. The fix and its record are one commit (`d228cc0b`), so the diff read is that commit's. It found no gap, so a full check of the whole pack ran in the same cycle. It found no gap either. Nothing in the pack was changed.
+
+### Goal, in my words
+
+From `spec.md`, `design.md` and `context.md` alone:
+
+- **Goal:** In every dictation and meeting state the pill is drawn inside today's 720 × 100 window, never wider than 480 points, with long text ending in "…" and every button in its row, and every button takes clicks at every width, also after the clock gets a new digit. It comes in two styles, Capsule and Waveform, with the look and motion of the approved prototype, line icons and no emoji, and a state change glides with no jump in size. The Settings preview is the same component as the pill.
+- **Problem:** Long text runs past the window, the thumbs buttons can fall outside it, Stop can stop taking clicks after 10:00, the glass fades when buttons appear, Card's meeting pill shows only a warning icon, the preview doesn't look like the pill, and a state change swaps the whole pill at once.
+- **Not asked:** the 480 × 170 window and placement (#577), the drag and its lift (#578), the live card and its lines (#579), a picker of states in the preview, one state source in Rust, a tooltip on cut text.
+- **Unsure:** none. The five points the pack leaves to the owner are Q10 to Q14, open and non-blocking, and the pack is built on their recommended options.
+
+Differences from `Q4` (the confirmed goal): none. VoiceOver, Reduce Motion and the glass are in the spec and not in `Q4`'s goal line; they come from #517 and don't change what `Q4` says.
+
+### Gaps
+
+No gaps.
+
+What the focused check read against the code:
+
+- Q22: `src-tauri/src/meeting_session.rs:446` to `452` send `mic: "paused"` and the words "Paused" while a recording is paused, and `src/lib/Pill.svelte:80` draws a paused recording with no mic words. The table, *What changes*, AC8, AC27 and `design.md` now agree.
+- Q23: the two new rows are in the table, so in the fixture and the worst-case fixture (AC7, AC11, AC12, AC67). AC30 and AC65 check their click rects' kind. AC67 holds on the Error row, whose title AC13 cuts.
+- Q24: `tests/calls.spec.ts:89` finds "Whisper, default" by a name that is not exact, so it still finds "Whisper, default Sends audio off this Mac". The locators with the exact name "Whisper" are at lines 69, 104, 105 and 120, and `design.md` *Existing tests that change* covers them.
+
+What the full check read: the 13 checks, each *Must never happen* item and each stored value (`pill_style`, `pill_place`, the look in memory) against the code. `look::set` has one caller (`src-tauri/src/lib.rs:536`), so the look in memory has one point of change. The widest row with no detail to give way, Transcribe with the provider first, is about 466 points in Capsule and 469 in Waveform from the prototype's CSS, under 480.
+
+### Notes for the builder
+
+- AC30 checks that the click rects contain the thumbs buttons, not that they are no larger. Send the buttons slot for the Ask rows, as `design.md` *`pill_frame`* says, and not the shell: the rest of a dictation pill must let clicks through (*Must never happen* 2).
+- AC49: a button's name from its content joins inline children with no space between them. Put no whitespace before the hidden ", default" and whitespace between it and the chip, so the name is "Whisper, default Sends audio off this Mac".
+- AC67: "the detail is 200 points wide" has no tolerance. Compare within 1 point, as the rest of the criterion does.
+- A recording that is hidden and muted, or hidden with Stop? set, is the Hidden row with the normal glyph: the table has only Hidden and Hidden, paused.
+- Layout coordinates don't include a CSS `translate`. Keep the pill centred by flex, as today's `.spot` is (`src/routes/pill/+page.svelte:329`), not by `left: 50%` with `translate: -50%` as `PillLook.svelte`'s `.at` is, or the summed offsets are half a pill off.
+- `questions.md`: Q22 replaces the "Paused, muted and Stop? combine" part of Q15's answer, and Q24 replaces the "hidden text in every default button" part of Q16's. Neither heading has a superseded tag, because the rest of each answer still holds. Read Q22 and Q24 as the newer word.
+
 ## Cycle 2 (focused)
 
 Focused on what cycle 1's fix changed (Q10 to Q21) and what those lines touch. The fix and its record are one commit (`d9b1035c`), so the diff read is that commit's. 7 gaps, all fixed from the code and the recorded answers; no new question. No full check ran, because the focused check found gaps.
