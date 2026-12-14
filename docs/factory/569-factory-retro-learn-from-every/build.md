@@ -1,3 +1,59 @@
+## Round 2
+
+### What changed
+
+- `.claude/skills/factory/formats/retro.md`: `started` is UTC, ending in `Z`. Without a ledger, the agent takes the last line of `TZ=UTC git log --format=%ad --date=iso-strict-local` over `main..<branch>`, or `main -- <pack>`, never `%aI` (review-1 F1).
+- `.claude/agents/factory-retro.md`: the same rule for `started` in step 4 (F1). The scope rule now says "a skill outside these paths" in place of "another skill" (F2).
+- `tests/factory-retro-edges.node-test.mjs`: a new test for F1. It runs the command the format names on a commit dated `+05:30` and checks that `pnpm factory:retros` counts the retro. Red before the fix, because the format named no command; green after. With `%aI` the same retro is left out, as the review found.
+
+### Gate
+
+- app builds: pass (32 s)
+- Rust tests: pass (65 s)
+- clippy: pass (13 s)
+- frontend types: pass (5 s)
+- unit tests: pass (67 s)
+- extension tests: pass (0 s)
+- UI tests: fail in `pnpm gate` (0 s): port 1430 was held by job 517's vite server, started from its own worktree, so Playwright could not start its own. I left that process alone. Then pass (89 s), run alone with `pnpm test:ui` once the port was free, on the same commit.
+
+<details><summary>Output</summary>
+
+```
+gate: app builds: pnpm tauri build --debug --no-bundle
+app builds: pass (32s)
+gate: Rust tests: cargo test --manifest-path src-tauri/Cargo.toml
+test result: ok. 808 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 35.34s
+Rust tests: pass (65s)
+gate: clippy: cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets
+clippy: pass (13s)
+gate: frontend types: pnpm check
+frontend types: pass (5s)
+gate: unit tests: pnpm test:unit
+ℹ tests 162
+ℹ pass 162
+ℹ fail 0
+unit tests: pass (67s)
+gate: extension tests: pnpm test:extension
+ℹ tests 30
+ℹ pass 30
+ℹ fail 0
+extension tests: pass (0s)
+gate: UI tests: pnpm test:ui
+Error: http://127.0.0.1:1430/settings is already used, make sure that nothing is running on the port/url or set reuseExistingServer:true in config.webServer.
+UI tests: fail (0s, exit 1)
+(run alone after the port was free)
+  500 passed (1.5m)
+UI tests: pass (89s, run alone)
+```
+
+</details>
+
+Test counts: unit tests 161 -> 162, with the new F1 test. Rust 808, extension 30 and UI 500 are unchanged.
+
+### Left running
+
+None.
+
 ## Round 1
 
 ### What changed
