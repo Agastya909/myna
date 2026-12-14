@@ -10,6 +10,7 @@
 - [Q7](questions.md), [Q8](questions.md), [Q9](questions.md): answered by the owner, each with the recommended option: #506's contrast floors stay, the Off Mac chip shows whenever the Endpoint is off-device, and the status element says the label and the detail.
 - [Q10](questions.md) to [Q14](questions.md): open and non-blocking. The spec is built on their recommended options.
 - [Q15](questions.md) to [Q21](questions.md): what the spec review of cycle 1 fixed from the code and the recorded answers.
+- [Q22](questions.md) to [Q24](questions.md): what cycle 2 fixed: a paused recording is not drawn as muted, the rows after a thumbs press that follows a fallback, and the name of the Transcribe question's default button.
 - [#517](https://github.com/dhruvsaxena1998/myna/issues/517): the full design of the rebuild, written before slicing. Its state table, slot rules, `pill_frame` rules and tests are this job's source where the prototype is silent.
 - [#576](https://github.com/dhruvsaxena1998/myna/issues/576): the slices and the shared decisions: the prototype, the icons, today's material, the keys and values that stay.
 - The prototype: `origin/prototype/pill-motion`, `src/routes/prototype-pill/+page.svelte` and `Morph.svelte`. The source of the look and the motion.
@@ -38,6 +39,7 @@
 - `src/lib/look.ts`: `glassOn`, which decides whether the page sends a glass rect. `syncGlass` there is Settings' and stays.
 - `src/lib/meetings.ts`: `SttAsk`, the Transcribe question's payload, and `left`, the seconds to a time.
 - `src-tauri/src/pill.rs`: `STYLES` (line 15), `look` and `set_look` (lines 26 to 39), `pill_hit` and its poll (lines 118 to 141), `inside` (line 144), and the tests at the end.
+- `src-tauri/src/meeting_session.rs`, `mic_word` (line 451): the `meeting` event's `mic` is `paused` while the recording is paused, else `live` or `muted` while the add-on mirrors the mute button, else null.
 - `src-tauri/src/storage.rs`, `read_choice` (line 141): a stored value that is not a listed choice reads as the default. This is why `orb` and `card` read as `capsule` once they leave `STYLES`.
 - `src-tauri/src/look.rs`: `Glass` (line 120), `glass_on` (line 47), `tint`, and `glass` (line 137), which removes every view when the count changes (line 147).
 - `src-tauri/src/lib.rs`: `pill_look_get` and `pill_look_set` (lines 517 to 526), `look_set` (line 535), `glass_set` (line 545), `generate_handler!` (line 1699), and the setup that reads the look (line 1768).

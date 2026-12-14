@@ -1,5 +1,27 @@
 # Spec review
 
+## Cycle 2 (focused)
+
+Focused on what cycle 1's fix changed (Q10 to Q21) and what those lines touch. The fix and its record are one commit (`d9b1035c`), so the diff read is that commit's. 7 gaps, all fixed from the code and the recorded answers; no new question. No full check ran, because the focused check found gaps.
+
+### Gaps
+
+- Consistent (check 3), a muted recording that is paused: *What changes* and Q15 promised "Muted" on a paused recording, but the backend sends `mic: "paused"` in place of the mute (`src-tauri/src/meeting_session.rs:451`), so the real pill can't show it. fixed in Q22
+- Complete, what makes a recording muted: no line said it is the `meeting` event's `mic`, not the mic words, so AC8's test had no payload to send. fixed in Q22
+- *Must never happen* 4, the Ask after a fallback, after thumbs down: the widest dictation state (the reason, the pressed button and Fix it) was a sentence and no row, so no fixture played it. fixed in Q23
+- *Must never happen* 1, a quick run of states: its failure state links AC65, which checked the slots and not the click rects. fixed in Q23
+- Consistent, AC67 with AC13: "the label shows in full" fails on the worst-case fixture's Error row, whose 80-character title is cut at 160 points. fixed in Q23
+- Testable, AC49: two readings of the name of a default provider's button with the Off Mac chip, and one of them breaks the name `tests/calls.spec.ts:89` uses. fixed in Q24
+- Design (check 9), AC49: ", default" as hidden text in every default button names Now "Now, default", not "Transcribe now, default"; and the ADR of *New ADR* was in no row of *Outputs*. fixed in Q24
+
+### Notes for the builder
+
+- AC37: a send asked for by the state change can run in a `requestAnimationFrame` before the slots' `ResizeObserver` has set the new targets. Read the targets after the slots measured (or measure the new content in the same pass), or the first frame after the change carries the old, narrower glass.
+- AC64: "never wider" has no tolerance. The spring from rest doesn't overshoot at stiffness 0.11 and damping 0.86, but a retarget in flight can by a fraction of a point; compare widths within 1 point, as AC31 does.
+- Paused wins over muted in `slots()`, not in `shown()`: `shown()` passes the flags through (AC27), and the page sets `muted` from `mic === "muted"` on each `meeting` event, so it is false again once the backend confirms the pause.
+- The Off Mac chip sits inside a `button`. Check that `getByRole("img", { name: "Sends audio off this Mac" })` still finds it there (`tests/calls.spec.ts:72`); when it doesn't, the test reads the button's name.
+- `tests/calls.spec.ts:93` expects "Stays on this Mac" on the pill: it goes with the badge (Q8), as `design.md` *Existing tests that change* says.
+
 ## Cycle 1 (full)
 
 Four lenses, then one fix. 26 gaps after the duplicates were merged: 20 fixed, 5 asked (all non-blocking, the pack is built on their recommended options), 1 not asked.

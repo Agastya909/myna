@@ -67,6 +67,26 @@ Recommendation: (a). It is what the table's two rows and the prototype show, and
 
 ## Answered
 
+### Q24: The name of the Transcribe question's default button, with the chip and for Now
+
+**Answer:** The provider's name, then ", default" when it is the default, then the chip's "Sends audio off this Mac". Now keeps `aria-label="Transcribe now, default"`. `design.md` *Outputs* lists the ADR. (enrich)
+
+AC49 gave two readings for an off-device provider that is the default: the chip's name before or after ", default". `tests/calls.spec.ts:89` finds the button by "Whisper, default" with an off-device fixture, and `design.md` says that name stays, so ", default" comes right after the provider's name. `design.md` put ", default" in hidden text for every default button, which would name Now "Now, default", against AC49's "Transcribe now, default": Now has no chip and keeps its `aria-label`. The same file's exact-name locators for "Whisper" (lines 69, 104, 120) change, because the chip is now inside the button. The ADR that `context.md` *New ADR* asks for was in no row of `design.md` *Outputs*.
+
+### Q23: The rows after a thumbs press that follows a fallback, and two criteria that didn't check what they are linked for
+
+**Answer:** The table has the two rows "After thumbs up, after Added without cleanup" and "After thumbs down, after Added without cleanup", so the fixtures play them. AC65 also checks the click rects. AC67 compares the label, the time and the buttons with the same row with a short detail. (enrich)
+
+- Q10's option (a) keeps the warning and the reason after a thumbs press, but only as a sentence: no row, so no fixture played the widest dictation state (the label, an 80-character reason, the pressed thumbs button and Fix it), which *Must never happen* 4 is about.
+- *Must never happen* 1 links "several states faster than the springs" to AC65, which checked the slots and not the `hits`.
+- AC67 said the label "shows in full", but the worst-case fixture's Error row has a title of 80 characters, which AC13 cuts at 160 points. AC67 now says what Q11 means: the 480-point limit cuts no slot but the detail.
+
+### Q22: A recording that is muted and paused
+
+**Answer:** A paused recording is drawn as the Paused row, whether or not the call is muted. Muted combines only with Stop?. A recording is muted when the `meeting` event's `mic` is `muted`. (enrich)
+
+Q15 said paused, muted and Stop? combine "as today", and *What changes* promised "Muted" on a paused recording. The backend can't say both: while a recording is paused, the `meeting` event has `mic: "paused"` and the words "Paused" in place of the mute (`src-tauri/src/meeting_session.rs:446` to `452`), and this job doesn't change the Meeting session. Today's pill draws a paused recording as "Paused" with no mic words (`src/lib/Pill.svelte:80`). The page holds both only for the moment between a press on pause and the backend's answer; Paused wins there too, so the row doesn't change twice. The pack also never said what makes a recording muted: it is the `mic` field, not the mic words. `shown()` still returns the flags it is given (AC27); the drawing rule is in `slots()` and AC8.
+
 ### Q21: An ADR for `pill_frame`, and two assumptions nobody listed
 
 **Answer:** `context.md` *New ADR* now lists the `pill_frame` decision, and `spec.md` has A9 and A10 as `probe needed`. (enrich)
