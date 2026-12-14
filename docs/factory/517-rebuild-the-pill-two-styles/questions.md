@@ -1,71 +1,18 @@
 ## Open
 
+## Answered
+
 ### Q25: Keep the spec review's fixes?
 
-**Blocking:** yes — the spec review's own decisions need the owner's sign-off before the build
-**Impact:** the build carries a decision the owner didn't want — the owner — normal use — cheap now
+**Answer:** Keep them all. Recommendation taken. (user)
 
 The spec review settled Q15 to Q24 itself, as `(enrich)`. The owner names any to overturn.
 
 **Recommendation:** keep them all.
 
-### Q10: What the pill shows when the thumbs buttons follow "Added without cleanup"
-
-**Blocking:** no — one row of the table; the builder can take the recommended option, and a later change is one row of `shown()`.
-
-**Impact:** with Rating prompt on, a dictation whose cleanup fell back loses its warning and its reason after an instant — the user — after one fault — one row.
-
-The backend sends `dictation-ask` after a fallback too (`src-tauri/src/session.rs:866` to `874`). Today the pill keeps "Added without cleanup" and the reason, and the thumbs buttons appear beside it. The spec's table had one Ask row: check, "Added".
-
-- (a) As today: the warning, "Added without cleanup", the reason, and the thumbs buttons. After a thumbs press the row keeps them.
-- (b) As the table had it: the check and "Added" replace the warning once the thumbs buttons show.
-
-Recommendation: (a). The user should still see that the cleanup didn't count, and why. The spec is built on (a): the row "Ask, after Added without cleanup", AC27.
-
-### Q11: Which slot gives way when a row would pass 480 points
-
-**Blocking:** no — a small layout detail; the builder can take the recommended option, and a later change is one CSS rule.
-
-**Impact:** a long reason or long mic words show fewer characters before the "…" than the 200 points allow — the user — normal use — one CSS rule.
-
-With every slot at its maximum, three rows are wider than 480 points by the code lens's estimate: Notes failed with a long reason (about 510), Stop? with long mic words and a clock past 10:00 (about 490), Call detected with a long detail (about 495). The Ask after a fallback (Q10) is a fourth. The prototype has no rule for this.
-
-- (a) The pill is at most 480 points wide, and the detail gets the width that is left: it ends in "…" sooner. The label, the time and the buttons are never cut.
-- (b) A smaller fixed maximum for the detail in every row with buttons, such as 140 points.
-
-Recommendation: (a). It cuts only when it must, and only the text that matters least. The spec is built on (a): AC67.
-
-### Q12: A long Shortcut in the Listening hint
-
-**Blocking:** no — a small layout detail in one row; a later change is one CSS rule.
-
-**Impact:** with a Shortcut of three keys or a sided modifier, the hint that says how to finish loses its end, as in "Press ⌃⌥Space again to pa…" — the user — normal use — one CSS rule.
-
-"Press ⌥Space again to paste" is already about 198 points wide, and a detail is cut at 200.
-
-- (a) Capsule's Listening hint has no 200-point maximum. Listening has no buttons, so the row stays far under 480 points with the longest Shortcut.
-- (b) The hint is cut at 200 points like any detail.
-
-Recommendation: (a). A hint cut before "paste" doesn't say what the keys do. The spec is built on (a): AC13, and the worst-case fixture has a long Shortcut. Waveform's Listening shows no hint (Q17).
-
-### Q13: The glass while the pill gets narrower
-
-**Blocking:** no — it shows only with Liquid Glass on, an Experimental switch, for the length of one spring; a later change is one rule in the page.
-
-**Impact:** with Liquid Glass on, bare glass shows past the pill's edge for about a third of a second on every change to a narrower pill, such as Stop? back to Recording — the user — normal use — one rule.
-
-The design kept the glass at the larger of the old and the new width until the springs settle. On a change to a wider pill that puts the glass there before the pill arrives. On a change to a narrower one it leaves bare glass beside the pill, and the builder's check by eye says to stop when that shows.
-
-- (a) Wider: the glass takes the new width at once, as designed. Narrower: the glass follows the pill's own width on each frame.
-- (b) Keep the larger width in both directions, and accept the bare glass while the pill gets narrower.
-
-Recommendation: (a). A3's probe already checks that the glass takes a new frame on every animation frame. The spec is built on (a): AC64.
-
 ### Q14: The order of the Local and provider buttons on the Transcribe question
 
-**Blocking:** no — the order of two buttons; a later change is one line.
-
-**Impact:** the Local and provider buttons swap places when the question's default changes, where today Local is always first — the user — normal use — one line.
+**Answer:** (a) The default's button comes first and is the primary button. Recommendation taken. (user)
 
 The table has the rows "Local first" and "provider first", and nothing said what picks one. Today the order is fixed, Local then the provider, and the default is only highlighted. In the prototype's two samples the first button is the primary one.
 
@@ -74,7 +21,49 @@ The table has the rows "Local first" and "provider first", and nothing said what
 
 Recommendation: (a). It is what the table's two rows and the prototype show, and the countdown's choice is where the eye lands first. The spec is built on (a).
 
-## Answered
+### Q13: The glass while the pill gets narrower
+
+**Answer:** (a) Wider: the glass takes the new width at once. Narrower: the glass follows the pill's width on each frame. Recommendation taken. (user)
+
+The design kept the glass at the larger of the old and the new width until the springs settle. On a change to a wider pill that puts the glass there before the pill arrives. On a change to a narrower one it leaves bare glass beside the pill, and the builder's check by eye says to stop when that shows.
+
+- (a) Wider: the glass takes the new width at once, as designed. Narrower: the glass follows the pill's own width on each frame.
+- (b) Keep the larger width in both directions, and accept the bare glass while the pill gets narrower.
+
+Recommendation: (a). A3's probe already checks that the glass takes a new frame on every animation frame. The spec is built on (a): AC64.
+
+### Q12: A long Shortcut in the Listening hint
+
+**Answer:** (a) Capsule's Listening hint has no 200-point maximum. Recommendation taken. (user)
+
+"Press ⌥Space again to paste" is already about 198 points wide, and a detail is cut at 200.
+
+- (a) Capsule's Listening hint has no 200-point maximum. Listening has no buttons, so the row stays far under 480 points with the longest Shortcut.
+- (b) The hint is cut at 200 points like any detail.
+
+Recommendation: (a). A hint cut before "paste" doesn't say what the keys do. The spec is built on (a): AC13, and the worst-case fixture has a long Shortcut. Waveform's Listening shows no hint (Q17).
+
+### Q11: Which slot gives way when a row would pass 480 points
+
+**Answer:** (a) The pill is at most 480 points wide and the detail gets the width that is left; the label, the time and the buttons are never cut. Recommendation taken. (user)
+
+With every slot at its maximum, three rows are wider than 480 points by the code lens's estimate: Notes failed with a long reason (about 510), Stop? with long mic words and a clock past 10:00 (about 490), Call detected with a long detail (about 495). The Ask after a fallback (Q10) is a fourth. The prototype has no rule for this.
+
+- (a) The pill is at most 480 points wide, and the detail gets the width that is left: it ends in "…" sooner. The label, the time and the buttons are never cut.
+- (b) A smaller fixed maximum for the detail in every row with buttons, such as 140 points.
+
+Recommendation: (a). It cuts only when it must, and only the text that matters least. The spec is built on (a): AC67.
+
+### Q10: What the pill shows when the thumbs buttons follow "Added without cleanup"
+
+**Answer:** (a) As today: the warning, "Added without cleanup", the reason, and the thumbs buttons. Recommendation taken. (user)
+
+The backend sends `dictation-ask` after a fallback too (`src-tauri/src/session.rs:866` to `874`). Today the pill keeps "Added without cleanup" and the reason, and the thumbs buttons appear beside it. The spec's table had one Ask row: check, "Added".
+
+- (a) As today: the warning, "Added without cleanup", the reason, and the thumbs buttons. After a thumbs press the row keeps them.
+- (b) As the table had it: the check and "Added" replace the warning once the thumbs buttons show.
+
+Recommendation: (a). The user should still see that the cleanup didn't count, and why. The spec is built on (a): the row "Ask, after Added without cleanup", AC27.
 
 ### Q24: The name of the Transcribe question's default button, with the chip and for Now
 
