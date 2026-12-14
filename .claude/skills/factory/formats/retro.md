@@ -18,6 +18,7 @@ proposals: [{"id":"P1","pattern":"patch-loop","filed":null}]   # [] with No prop
 
 - **The frontmatter is the source.** `pnpm factory:retros`, a rerun and filing read `patterns` and `proposals`. Build one list of misses and one of proposals, and write the frontmatter and the sections from them. Filing changes `filed` in the frontmatter and the proposal's `- filed:` line in one edit.
 - Keep the JSON to ids, tags and numbers. A frontmatter reader cuts a value at ` #`.
+- **`started` is UTC, ending in `Z`.** `pnpm factory:retros` leaves out a retro whose `started` has an offset such as `+05:30`, so never use `%aI`. Without a ledger, take the last line of `TZ=UTC git log --format=%ad --date=iso-strict-local` with `main..<branch>`, or with `main -- <pack>` when the branch is gone.
 
 Then the body, in this order:
 

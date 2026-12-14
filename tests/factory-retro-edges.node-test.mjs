@@ -1,9 +1,10 @@
 // Run with `pnpm test:unit`. Edges of scripts/factory-messages.mjs and scripts/factory-retros.mjs that the frozen tests
-// of factory job 569 don't cover: a transcript line copied into a forked session prints once, and a proposal whose
-// frontmatter JSON holds ` #` still counts its filed fix.
+// of factory job 569 don't cover: a transcript line copied into a forked session prints once, a proposal whose
+// frontmatter JSON holds ` #` still counts its filed fix, and a `started` from the fallback command of
+// formats/retro.md is read (review-1 F1).
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { REPO, append, baseEnv, cleanup, h16, h8, logPath, repo, tempDir } from "./factory-log-fixtures.mjs";
@@ -44,4 +45,29 @@ test("a proposal whose JSON holds ` #` still counts its filed fix", () => {
   const r = run("scripts/factory-retros.mjs", root, []);
   assert.equal(r.status, 0, r.show);
   assert.ok(r.stdout.includes("#40 merge time unknown"), r.show);
+});
+
+test("a `started` from the fallback command of formats/retro.md is read, whatever the commit's offset", () => {
+  const format = readFileSync(join(REPO, ".claude/skills/factory/formats/retro.md"), "utf8");
+  const cmd = format.match(/`(TZ=UTC git log [^`]+)`/);
+  assert.ok(cmd, "formats/retro.md names no `TZ=UTC git log …` command for the fallback date");
+  const [, ...args] = cmd[1].split(/\s+/);
+  const root = tempDir("factory retros-");
+  const env = Object.fromEntries(Object.entries(baseEnv()).filter(([k]) => !k.startsWith("GIT_")));
+  execFileSync("git", ["-C", root, "init", "-q"], { stdio: "ignore" });
+  execFileSync("git", ["-C", root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"], {
+    env: { ...env, GIT_AUTHOR_DATE: "2026-12-13T16:13:31+05:30" },
+  });
+  const started = execFileSync(args[0], ["-C", root, ...args.slice(1)], { env: { ...env, TZ: "UTC" }, encoding: "utf8" })
+    .trim()
+    .split("\n")
+    .at(-1);
+  const dir = join(root, "docs/factory/10-a");
+  mkdirSync(dir, { recursive: true });
+  const fm = ["v: 1", "id: 10", "ended: merged", `started: "${started}"`, "owner_messages: read", 'patterns: ["patch-loop"]', "proposals: []"];
+  writeFileSync(join(dir, "retro.md"), ["---", ...fm, "---", ""].join("\n"));
+  const r = run("scripts/factory-retros.mjs", root, []);
+  assert.equal(r.status, 0, r.show);
+  assert.ok(!r.stdout.includes("10-a"), r.show);
+  assert.ok(/patch-loop\D*1\D+1\D+10\b/.test(r.stdout), r.show);
 });

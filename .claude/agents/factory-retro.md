@@ -33,7 +33,7 @@ Done when: every miss has a pattern, a stage, a cost and evidence.
 
 ## 3. Rank the proposals
 
-- A proposal changes one file of the factory's own skills and agents: a path under `.claude/skills/factory*/` or `.claude/agents/factory-*.md`. Never `CODE_STANDARDS.md`, a hook, `config.md` or another skill.
+- A proposal changes one file of the factory's own skills and agents: a path under `.claude/skills/factory*/` or `.claude/agents/factory-*.md`. Never `CODE_STANDARDS.md`, a hook, `config.md` or a skill outside these paths.
 - Rank by the cost the change would save (the cost of this job's misses with its pattern) times the number of jobs that show the pattern. Keep the first 3.
 - Mark a proposal `recurring: yes` when `pnpm factory:retros` shows its pattern in another job.
 - Write `No proposals.` when no change is worth its cost.
@@ -43,7 +43,7 @@ Done when: you have at most 3 proposals, each with its file, change, saving, pat
 
 ## 4. Write `retro.md`
 
-Write `<pack>/retro.md` in the format of `formats/retro.md`, with [`factory-write`](../skills/factory-write/SKILL.md). Build the frontmatter's `patterns` and `proposals` and the sections from the same two lists. `owner_messages` is the status line of `pnpm factory:messages`.
+Write `<pack>/retro.md` in the format of `formats/retro.md`, with [`factory-write`](../skills/factory-write/SKILL.md). Build the frontmatter's `patterns` and `proposals` and the sections from the same two lists. With no ledger, `started` is the UTC author date of `formats/retro.md`, never `%aI`. `owner_messages` is the status line of `pnpm factory:messages`.
 
 Write no other file: no skill, no agent, no config, no other pack file, nothing in the main checkout. The foreman fails the retro when any other file changed.
 
