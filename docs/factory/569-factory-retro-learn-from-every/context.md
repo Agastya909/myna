@@ -21,6 +21,7 @@
 - [`.claude/skills/factory/SKILL.md`](../../../.claude/skills/factory/SKILL.md): *Commands*, *Receipts*, *Abandoning* and *How to show a question*, which this job extends.
 - [`.claude/skills/factory/stages/7-merge.md`](../../../.claude/skills/factory/stages/7-merge.md): steps 7.1 to 7.6; the retro becomes 7.4.
 - [`.claude/skills/factory/stages/5-review.md`](../../../.claude/skills/factory/stages/5-review.md) and [`formats/review.md`](../../../.claude/skills/factory/formats/review.md): where `missed_by` goes.
+- [`.claude/skills/factory/trackers/github.md`](../../../.claude/skills/factory/trackers/github.md): the tracker rows; *File a proposal* is new.
 - [`.claude/factory/config.md`](../../../.claude/factory/config.md): *Models* and *Local overrides*.
 - [`.claude/hooks/factory-log.mjs`](../../../.claude/hooks/factory-log.mjs): how `session`, `prompt` and `owner` are made (lines 15, 42-47, 59).
 - [`scripts/factory-state.mjs`](../../../scripts/factory-state.mjs): `hash8`, `hash16`, `mainCheckout`, `stateRoot`, `frontmatter`, `field`, `NAME`.
@@ -36,7 +37,7 @@
 ## Wiki pages
 
 - `docs/wiki/factory/overview.md`: under *How it works today*, the retro at the end of every job, `/factory retro <id>`, `/factory retros` and `pnpm factory:messages`; under *Decisions*, proposals to the factory's own skills only, at most 3, filed by the owner, never applied by the retro, and why not the trial-era retro's `CODE_STANDARDS.md` rules (all 15 dropped on #478).
-- `docs/wiki/factory/stages.md`: step 7.4, the retro run, after the check of `main`, and on an abandoned job before `wt remove`; a failed retro leaves the job as it is; the proposals question that waits for nothing; `missed_by` on each blocking finding.
+- `docs/wiki/factory/stages.md`: step 7.4, the retro run in a worktree of its own, after the check of `main`, and on an abandoned job before `wt remove`; a failed retro leaves the job as it is; the proposals question that waits for nothing, and `/factory file`; `missed_by` on each blocking finding.
 - `docs/wiki/factory/pack.md`: `retro.md` in the pack, committed to `main` after the merge, with its pattern tags; a rerun replaces it; the line that the owner's messages are paraphrased, never quoted, under *Requirements*.
 
 ## Glossary
@@ -44,10 +45,10 @@
 | Word | Meaning |
 |---|---|
 | Retro | A factory job's look back at its own record once it is merged or abandoned: `retro.md` in its pack, with the job's misses and at most 3 proposals for the factory. New in `GLOSSARY.md` under `## Factory`; _Avoid_: retrospective, post-mortem. Not the trial-era retro, which proposed `CODE_STANDARDS.md` rules. |
-| Miss | A thing in a job that cost time, money or a round and that an earlier stage could have caught, with one pattern tag. |
+| Miss | A thing in a job that cost time, money or a round, with one pattern tag and the stage that should have caught it, or `none` when no stage could. |
 | Pattern | One of the fixed tags of `formats/retro.md` (`patch-loop`, `rubber-stamp`…). A job shows a pattern when its retro's `patterns` lists it. |
-| Proposal | A change to one file under `.claude/` that a retro suggests, with its evidence. At most 3 a retro. |
-| Recurring | A pattern that an earlier retro also lists. |
+| Proposal | A change to one file of the factory's own skills and agents (`.claude/skills/factory*/`, `.claude/agents/factory-*.md`) that a retro suggests, with its evidence. At most 3 a retro. |
+| Recurring | A pattern that another job's retro also lists, whatever order the retros ran in. |
 | Filed | A proposal the owner picked, now a GitHub issue; `filed` holds its number. |
 | Fix | The job of a filed issue. Its merge time is its ledger's `computed`. |
 | Owner message | A message the owner typed in a foreman session of the job: a `prompt` line of the job log with `owner: true`, and its line in the Claude Code transcript. |
@@ -55,4 +56,5 @@
 | Foreman | The owner's own Claude Code session that runs the job (`SKILL.md`). |
 | Ledger | A job's numbers. See `GLOSSARY.md`, **Ledger**. |
 | Job log | A job's local event lines. See `GLOSSARY.md`, **Job log**. |
+| Retro worktree | The worktree `factory/<id>-retro`, made from the newest `origin/main` for one retro run or one filing, and removed when it ends. |
 | Left out | A `retro.md` that `factory:retros` can't read: in no row, and one line names its pack folder. |
