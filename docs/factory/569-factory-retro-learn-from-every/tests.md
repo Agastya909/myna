@@ -1,6 +1,6 @@
 ---
-frozen:
-signed:
+frozen: 2201869833546a44f6592482fe45749979e475c2
+signed: reviewer
 ---
 
 6 `[test]` criteria: 6 tests red, 0 `already true`. No row needs the owner.
