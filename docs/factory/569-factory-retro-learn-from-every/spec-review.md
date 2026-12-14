@@ -1,3 +1,31 @@
+## Cycle 2 (focused, then full)
+
+### Goal, in my words
+
+**Goal:** When a factory job ends, merged or abandoned, a `retro.md` lands on `main` with the job's misses, each tagged by a pattern and the stage that should have caught it, and at most 3 proposals for the factory's own skills and agents, ranked by the cost they save times the jobs that show them. The owner files the ones worth doing as issues with one answer, now or later, and `/factory retros` shows which patterns come back and whether they stopped after their fix merged.
+
+**Problem:** Nothing looks back at a finished job. Lessons reach the skills only when a job hurts enough that someone writes a rule by hand, and nobody counts what recurs, so nobody knows whether a rule worked.
+
+**Not asked:** `CODE_STANDARDS.md` rules; a retro that changes a skill itself; #570 to #575; a dashboard; the backfill run inside this job.
+
+**Unsure:** nothing.
+
+Differences from Q1: none.
+
+### Gaps
+
+No gaps.
+
+The focused part found nothing new: the pack has not changed since cycle 1's commit, which carried its fixes. The full check read the pack as fresh against `stages/7-merge.md`, `SKILL.md` *Abandoning*, `config.md`, `.githooks/pre-push`, `.gitignore` and the 8 backfill packs (each has `spec.md`, so Q12's merged test holds for them). Checks 1 to 13 hold; every *Must never happen* failure state names a criterion; no likely way is uncovered at the low tier.
+
+### Notes for the builder
+
+- *Filing proposals* runs step 3 of *The retro run* with no agent and no step 2: check only the retro worktree's status there, since there is no main-checkout status noted to compare.
+- `/factory file <id> P<n>…` with no `retro.md` on `origin/main` for the job, or a `P<n>` it doesn't hold: print one line, file nothing, make no worktree.
+- The main-checkout status check of step 3 also fails a retro when the owner creates a file in the main checkout while the agent runs. That costs one `/factory retro <id>`; say in the failure line that the main checkout changed, so the owner knows a rerun is enough.
+- "The merged config's default" for an older job's model means the *Default* of the merged config's `retro` row.
+- The cycle 1 notes still stand.
+
 ## Cycle 1 (full)
 
 ### Goal, in my words
