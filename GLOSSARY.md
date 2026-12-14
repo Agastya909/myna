@@ -167,6 +167,10 @@ _Avoid_: incomplete, estimated
 One line of the job log: a `claim`, a `stop` (the foreman's turn ended, with its token counts from the Claude Code transcript, not a meeting's transcript), a `prompt`, or an `agent-start` or `agent-stop` (a run of a subagent the foreman started, not an **Agent**). Not a **Trace** or an **AI log** entry, and not an **Add-on event**.
 _Avoid_: trace, log entry
 
+**Retro**:
+A factory job's look back at its own record once it is merged or abandoned: `retro.md` in its pack, with the job's misses, each tagged by a pattern, and at most 3 proposals for the factory's own skills and agents. Not the trial-era retro, which proposed `CODE_STANDARDS.md` rules.
+_Avoid_: retrospective, post-mortem
+
 ## Learning
 
 **Correction**:
