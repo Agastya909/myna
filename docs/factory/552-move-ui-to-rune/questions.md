@@ -1,5 +1,51 @@
 ## Open
 
+### Q12: What names does the rune app look up?
+
+**Blocking:** no — Q4 settled that the rune app gets its own names; only the values are open, and nothing stores data under them before slice 2.
+
+**Impact:** a name the owner doesn't like stays in the ADR until it is changed — the owner — normal use — one ADR line before slice 9 ships; after the first release the names can't change (`AGENTS.md`, *Compatibility*).
+
+The Tauri app uses the bundle id `com.dhruvsaxena.myna` (`src-tauri/tauri.conf.json` line 5), the data folder `~/Library/Application Support/Myna` and `Myna Dev` for dev builds (`src-tauri/src/lib.rs` line 1709), the models folder `Myna/models` (line 1713), and the Keychain service `com.dhruvsaxena.myna.ai-provider` (`src-tauri/src/ai.rs` line 36).
+
+- (a) Bundle id `com.dhruvsaxena.myna2`. Data folder `~/Library/Application Support/com.dhruvsaxena.myna2`, and `com.dhruvsaxena.myna2.dev` for dev builds, which start empty and copy nothing from any folder. Models in `models/` inside the rune app's data folder, apart from the Tauri app's. Keychain service `com.dhruvsaxena.myna2.ai-provider`. The app's name in `/Applications` is picked in slice 9 (#561).
+- (b) The same values with another base name the owner gives.
+
+Recommendation: (a). Every name differs from the Tauri app's, so the two apps share no file and no Keychain item (Q4). The cost is a second download of the speech models.
+
+### Q13: The numbers and severities of the new readability rules
+
+**Blocking:** no — Q6 settled the five rules; these are their numbers and severities, and a change later is one line of `CODE_STANDARDS.md`.
+
+**Impact:** a rule is stricter or looser than the owner wants, so a review blocks too much or too little — the builder — normal use — one line per rule.
+
+- (a) A file limit of 500 lines, not counting its `#[cfg(test)] mod tests`. Severity `must` for the file limit (Q6 a), one owner per piece of state (Q6 b) and typed messages (Q6 e); `should` for logic apart from I/O (Q6 c) and names and comments (Q6 d), which need judgement. The rules R5, R7, R8, R10 and R11, which are about Rust and not about Tauri, also get the paths `crates/**/*.rs` and `app/**/*.rs`.
+- (b) Other numbers or severities.
+
+Recommendation: (a). Today 17 of the 49 files in `src-tauri/src/` are over 500 lines. A `must` rule blocks a merge, so it goes only where a reviewer can count or find the charge.
+
+### Q14: Which key source drives hold-to-talk in the rune app?
+
+**Blocking:** no — #553's shared decision keeps the behaviour the same, and only (a) keeps every shortcut that works today.
+
+**Impact:** with (b), a shortcut held on a modifier alone, such as ⌥, stops working — the user — normal use — a rework of the Shortcuts service.
+
+- (a) The one event tap of today (`fnkey.rs`), which hears modifiers held alone. The spike proves that the tap's press and release drive the rune overlay. The spike also records whether rune's `global_shortcut_hold` gives a press and a release, but a failure there alone doesn't stop the job.
+- (b) Rune's `global_shortcut_hold`. Carbon-style shortcuts can't catch a modifier held alone (`research/rune.md`, row 4.3).
+
+Recommendation: (a). The Shortcut entry of `GLOSSARY.md` says one event tap hears every press, and voice typing's shortcuts can be modifiers held alone.
+
+### Q15: Does `src-tauri/` join the root Cargo workspace?
+
+**Blocking:** no — this slice creates no workspace; slice 2 does, and the ADR states the rule.
+
+**Impact:** with (b), the Tauri app's build, its lock file and the gate change while both apps exist — the builder — normal use — a move of `Cargo.lock` and the gate's commands.
+
+- (a) No. The root `Cargo.toml` lists `src-tauri` under `exclude`, so the Tauri app builds as it does today until slice 10 (#562) deletes it.
+- (b) Yes, as a member.
+
+Recommendation: (a). Q5 keeps the Tauri app working, and (a) changes nothing in how it builds.
+
 ## Answered
 
 ### Q11: How is rune pinned?
