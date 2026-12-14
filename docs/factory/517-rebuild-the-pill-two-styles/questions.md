@@ -2,6 +2,12 @@
 
 ## Answered
 
+### Q26: `context.md` still called Q10 to Q14 open
+
+**Answer:** `context.md` *Decisions and ADRs* now says the owner answered Q10 to Q14 with the recommended options, and lists Q25. Nothing else in the pack changed. (enrich)
+
+The final cycle read every answered entry against `spec.md`, `design.md` and `context.md`. The spec and the design were already built on the recommended options of Q10 to Q14 (the three rows of the Ask after a fallback and AC27, AC67, AC13, AC64, and the order of the Transcribe buttons), and on Q15 to Q24 as Q22 and Q24 amend them. Only the status line in `context.md` was out of date.
+
 ### Q25: Keep the spec review's fixes?
 
 **Answer:** Keep them all. Recommendation taken. (user)

@@ -1,5 +1,19 @@
 # Spec review
 
+## Cycle 4 (final)
+
+No review. The owner took the recommended option of Q10 to Q14 and kept every fix of Q15 to Q24 (Q25). Each answered entry was read against `spec.md`, `design.md` and `context.md`:
+
+- Q10: the rows "Ask, after Added without cleanup" and its two rows after a thumbs press, and AC27. Carried.
+- Q11: *What changes*, AC67 and `design.md` *`PillSlot.svelte` and `Pill.svelte`*. Carried.
+- Q12: *What changes*, AC13 and the worst-case fixture's Shortcut. Carried.
+- Q13: AC37, AC64 and `design.md` *`pill_frame`*. Carried.
+- Q14: the two Transcribe rows, *How to read the table* and `design.md`. Carried.
+- Q15 to Q24: carried, with Q22 over Q15 (a paused recording is the Paused row, and muted combines only with Stop?) and Q24 over Q16 (Now keeps its `aria-label`).
+- `context.md` *Decisions and ADRs* still called Q10 to Q14 open. Fixed in Q26.
+
+`spec.md` and `design.md` are unchanged: 69 criteria, risk tier high. `## Open` is empty.
+
 ## Cycle 3 (focused, then full)
 
 Focused on what cycle 2's fix changed (Q22 to Q24) and what those lines touch. The fix and its record are one commit (`d228cc0b`), so the diff read is that commit's. It found no gap, so a full check of the whole pack ran in the same cycle. It found no gap either. Nothing in the pack was changed.

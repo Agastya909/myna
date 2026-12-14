@@ -8,9 +8,10 @@
 - [Q6](questions.md): no partial-failure, crash or second-press state is new; a stored `orb` or `card` reads as `capsule`; no database change.
 - [Q2](questions.md): the four slices. This job is slice 1.
 - [Q7](questions.md), [Q8](questions.md), [Q9](questions.md): answered by the owner, each with the recommended option: #506's contrast floors stay, the Off Mac chip shows whenever the Endpoint is off-device, and the status element says the label and the detail.
-- [Q10](questions.md) to [Q14](questions.md): open and non-blocking. The spec is built on their recommended options.
+- [Q10](questions.md) to [Q14](questions.md): answered by the owner, each with the recommended option: the Ask after a fallback keeps the warning and the reason, the detail gives way at 480 points, Capsule's Listening hint has no 200-point maximum, the glass follows a pill that gets narrower, and the default's button comes first on the Transcribe question.
 - [Q15](questions.md) to [Q21](questions.md): what the spec review of cycle 1 fixed from the code and the recorded answers.
 - [Q22](questions.md) to [Q24](questions.md): what cycle 2 fixed: a paused recording is not drawn as muted, the rows after a thumbs press that follows a fallback, and the name of the Transcribe question's default button.
+- [Q25](questions.md): the owner kept every fix of Q15 to Q24. Where Q22 replaces part of Q15 and Q24 part of Q16, the later entry holds.
 - [#517](https://github.com/dhruvsaxena1998/myna/issues/517): the full design of the rebuild, written before slicing. Its state table, slot rules, `pill_frame` rules and tests are this job's source where the prototype is silent.
 - [#576](https://github.com/dhruvsaxena1998/myna/issues/576): the slices and the shared decisions: the prototype, the icons, today's material, the keys and values that stay.
 - The prototype: `origin/prototype/pill-motion`, `src/routes/prototype-pill/+page.svelte` and `Morph.svelte`. The source of the look and the motion.
