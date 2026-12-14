@@ -1,4 +1,45 @@
-7 probes: 6 hold, 1 wrong, 0 unproven. A2 needs the owner: a `isCompactSummary` line can pass the owner-message rule and come first for its prompt, and one prompt id can cover several typed lines, so "keep the first line per prompt hash" can hand the agent a summary the model wrote in place of the owner's message.
+Run 2: 1 probe and 6 carried, all 7 hold, 0 wrong, 0 unproven. Nothing needs the owner: with the rule of Q21, A2 now holds for every job log there is.
+
+## Run 2
+
+### A1: The job log's `session` is `hash8` of the session id, and a transcript is found by the `hash8` of its file name in any project folder
+
+**Result:** holds (carried from Run 1, unchanged)
+
+### A2: The owner's typed messages are the transcript lines of `type: "user"`, not `isMeta`, not `isCompactSummary`, with no `tool_result`, whose `hash16(promptId)` is an `owner: true` prompt of the job log, each one kept
+
+**Result:** holds
+
+The spec now marks A2 `settled` on Run 1, but Run 1's result was `wrong` and the rule changed (Q21), so this run probed the new rule.
+
+- Probe: a scratch copy of design.md *`pnpm factory:messages`* steps 2 to 4 as they are now: the `owner: true` prompts and their sessions from the job log, each transcript found by `hash8` of its file name, every line that passes the rule kept, a line seen twice dropped by its `uuid`. Counts only; no text was printed. Run twice.
+- Command: `node .scratch/probes/A2/rule2.mjs <main checkout>/factory/state 517 547 552 565 569`
+- Output, both runs the same: `517 ownerPrompts 5 matched 5`, `547 14 matched 14`, `552 4 matched 4`, `565 3 matched 3`, `569 3 matched 3`. For each log: `none: 0`, `multi: 0`, `taggedKept: 0` (no kept line starts with a tag, so no task notification), `dupUuid: 0`, and `compactExcluded: 0` (no compaction summary carries an owner prompt id of these logs). Every owner prompt finds exactly one typed line.
+
+The cases the change is for (a summary before the typed line, several typed lines on one prompt id) aren't in these five logs; Run 1 found them in other transcripts, and AC9's test builds both.
+
+### A3: A subagent the foreman starts can run a `pnpm` script that reads under `~/.claude/projects/` with no permission prompt
+
+**Result:** holds (carried from Run 1, unchanged)
+
+### A5: Each pack of the backfill has `questions.md` and a build or trial record
+
+**Result:** holds (carried from Run 1, unchanged)
+
+### A9: The transcripts root is `~/.claude/projects`, or `$CLAUDE_CONFIG_DIR/projects` when that variable is set
+
+**Result:** holds (carried from Run 1, unchanged)
+
+### A10: A quote check on runs of 8 words catches a copied sentence and lets a fair paraphrase through
+
+**Result:** holds (carried from Run 1, unchanged)
+
+### A12: `wt switch --create factory/<id>-retro --base origin/main` makes the worktree at the remote-tracking `origin/main`
+
+**Result:** holds (carried from Run 1, unchanged)
+
+The changed settled item A13 was run as the spec writes it: `gh api 'repos/dhruvsaxena1998/myna/milestones?state=all&per_page=100'` lists `Factory improvements open`; without the query the API returns 30 milestones and none of them is it. The other settled items didn't change.
+
 
 ## Run 1
 
