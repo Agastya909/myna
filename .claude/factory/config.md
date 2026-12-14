@@ -20,13 +20,13 @@ The foreman writes them into `state.md` `models` at intake (factory skill, step 
 
 | Stage | Default | Allowed |
 |---|---|---|
-| spec | opus | opus, fable |
-| enrich | opus | opus, fable |
+| spec | fable | fable, opus |
+| enrich | fable | fable, opus |
 | prover | opus | opus, sonnet |
-| test-writer | opus | opus, sonnet |
+| test-writer | sonnet | sonnet, opus |
 | research | sonnet | sonnet, opus |
-| builder | opus | opus, sonnet (effort high) |
-| reviewer | sonnet | sonnet, opus |
+| builder | sonnet (effort high) | sonnet (effort high), opus |
+| reviewer | opus | opus, sonnet |
 
 The interview runs in the user's own session, on whatever model it uses.
 
