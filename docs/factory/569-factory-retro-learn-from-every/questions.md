@@ -1,10 +1,10 @@
 ## Open
 
+## Answered
+
 ### Q21: The proof found A2 wrong: how should the retro pick out the owner's messages?
 
-**Blocking:** yes — AC9 and the first *Must never happen* item rest on A2.
-
-**Impact:** the retro can treat a model-written compaction summary as the owner's words, and drop real owner messages — the owner — after a compaction — cheap now, a fix later.
+**Answer:** (a) Leave out compaction summaries, keep every matching line of a prompt, and find the milestone with `per_page=100`. Recommendation taken. (user)
 
 The proof (`proof.md`, A2) found two things. A line with `isCompactSummary: true`, the summary written at a compaction, passes today's owner-message rule and can share an owner prompt's id and come first. That was seen once in 147 transcripts. And 8 of 693 prompt ids cover several typed lines, so design step 4's "keep the first line per prompt hash" can drop owner messages. Separately, A13's milestone lookup sees only the first 30 milestones, and `Factory improvements` is past them.
 
@@ -12,8 +12,6 @@ The proof (`proof.md`, A2) found two things. A line with `isCompactSummary: true
 - (b) Keep the design, and accept the error as a known risk.
 
 Recommendation: (a). It is three small rule changes, and it keeps model text out of what the retro treats as the owner's words.
-
-## Answered
 
 ### Q20: Keep the spec review's fixes?
 
