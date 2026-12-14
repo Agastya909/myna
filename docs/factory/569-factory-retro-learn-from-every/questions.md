@@ -1,5 +1,18 @@
 ## Open
 
+### Q20: Keep the spec review's fixes?
+
+**Blocking:** yes — the spec review changed the pack without asking, and Q18 changed a detail of an owner answer.
+
+**Impact:** a fix the owner disagrees with gets built — the owner — normal use — cheap to change before the tests.
+
+The spec review settled Q11 to Q19 from the recorded answers, without asking.
+
+- (a) Keep them all.
+- (b) Overturn the ones named.
+
+Recommendation: (a).
+
 ## Answered
 
 ### Q1: The goal, in my words
