@@ -2,10 +2,6 @@
 
 ## Answered
 
-### Q12: Coverage topics for slice 1
-
-**Answer:** None apply to the app: this job changes no product code. The empty, loading, error and first-run states, a crash partway, older data and a second run belong to the slices that build each window and service; the ADR names who owns each. The spike is throwaway and needs only to show the three behaviours. No new app state or moment is created. (foreman, recorded from Q5)
-
 ### Q11: How is rune pinned?
 
 **Answer:** (a) Pin one commit of rune's `dev` branch; each bump is its own change and runs the spike checks again. Recommendation taken. (user)
