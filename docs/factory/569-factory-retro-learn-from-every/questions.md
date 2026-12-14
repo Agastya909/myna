@@ -1,10 +1,10 @@
 ## Open
 
+## Answered
+
 ### Q1: The goal, in my words
 
-**Blocking:** yes — the spec and every later check compare against the confirmed goal.
-
-**Impact:** a wrong goal builds the wrong retro — the owner — normal use — a new job to change it.
+**Answer:** Confirmed as written below. (user)
 
 **Goal:** When a factory job ends, merged or abandoned, the owner gets a short list of at most 3 changes to the factory's own skills and agents. Each change is backed by evidence from that job and from earlier jobs. The owner can file the ones worth doing as issues with one answer. Across jobs, the owner can see which problems keep coming back, and whether a filed fix made them stop.
 
@@ -16,9 +16,7 @@
 
 ### Q2: One job, or slices?
 
-**Blocking:** yes — it sets the scope of this job.
-
-**Impact:** a split adds a second job's spec and review cost — the owner — normal use — cheap to change before the spec.
+**Answer:** (a) One job. Recommendation taken. (user)
 
 The work has two parts that could ship on their own: the retro itself (the agent, `retro.md`, step 7.4, `/factory retro`, `missed_by`), and `/factory retros`, the pattern counts across jobs, with each pattern's count before and after its fix merged. Together they are likely 12 to 15 criteria.
 
@@ -29,11 +27,51 @@ Recommendation: (a). `/factory retros` is a small script next to `pnpm factory:l
 
 ### Q3: When does the backfill of the 8 past jobs run?
 
-**Blocking:** yes — it decides whether 8 retro files are part of this PR.
-
-**Impact:** 8 retros in the PR make the review read 8 model-written files — the owner — normal use — cheap either way.
+**Answer:** (a) After the merge, as one docs commit to `main`. Recommendation taken. (user)
 
 - (a) After the merge: the foreman runs `/factory retro <id>` on 472, 478, 483, 505, 518, 545, 547 and 565, and pushes the 8 `retro.md` files to `main` as one docs commit.
 - (b) In this job: the build runs them, and they are part of the PR and its review.
 
 Recommendation: (a). The backfill is the first real use of the merged retro. The job's tests prove the retro on one or two packs; reviewing 8 model-written files adds cost and finds nothing a test doesn't.
+
+### Q4: The retro agent's model
+
+**Answer:** Opus, as a new `retro` row in `config.md` *Models*, with sonnet allowed. Recommendation taken. (user)
+
+The retro judges which stage should have caught a miss and ranks proposals: judgement work.
+
+### Q5: Where `retro.md` is committed
+
+**Answer:** On `main`, as a docs-only commit in the job's pack folder, after the merge. An abandoned job's retro goes to `main` too, alone in its pack folder. Recommendation taken. (user)
+
+The merge deletes the job branch, and a docs-only push to `main` skips the gate (`.githooks/pre-push`). On `main`, every retro is counted.
+
+### Q6: Running the retro again
+
+**Answer:** `/factory retro <id>` on a job that has a `retro.md` replaces it. Recommendation taken. (user)
+
+The file is derived from the record, so the newest run is the truth, and each job counts once.
+
+### Q7: A retro that fails
+
+**Answer:** The job stays `done` (or `abandoned`). The foreman tells the owner once, and `/factory retro <id>` runs it again. Recommendation taken. (user)
+
+The retro never blocks or undoes the merge.
+
+### Q8: No transcripts found
+
+**Answer:** The retro works from the pack, the ledger and the job log alone, and its lead says the owner's messages were not read. Recommendation taken. (user)
+
+The transcripts are local and may be on another machine or deleted.
+
+### Q9: Proposals the owner doesn't answer
+
+**Answer:** Never asked again. A proposal comes back only when a later retro sees the same pattern, marked recurring. Recommendation taken. (user)
+
+One-offs never nag (the trial retro's `pending` proposals did).
+
+### Q10: This job in the backfill
+
+**Answer:** Job 569 joins the backfill after it merges, with the 8 jobs of Q3. Recommendation taken. (user)
+
+It is the first job that ends with the retro on `main`.
