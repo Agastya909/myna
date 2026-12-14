@@ -1,5 +1,14 @@
 ## Open
 
+### Q25: Keep the spec review's fixes?
+
+**Blocking:** yes — the spec review's own decisions need the owner's sign-off before the build
+**Impact:** the build carries a decision the owner didn't want — the owner — normal use — cheap now
+
+The spec review settled Q15 to Q24 itself, as `(enrich)`. The owner names any to overturn.
+
+**Recommendation:** keep them all.
+
 ### Q10: What the pill shows when the thumbs buttons follow "Added without cleanup"
 
 **Blocking:** no — one row of the table; the builder can take the recommended option, and a later change is one row of `shown()`.
