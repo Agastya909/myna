@@ -1,19 +1,10 @@
 ## Open
 
-### Q4: The goal, in my words (slice 1)
-
-**Blocking:** yes — the spec is written from the confirmed goal
-**Impact:** the spec builds the wrong part of the pill — the owner — normal use — cheap now, costly after the build starts
-
-- **Goal:** In every state, the pill draws inside today's window and every button on it takes clicks, also after the clock gets a new digit. It changes state on springs with no jump in size. It comes in two styles, Capsule and Waveform, built the same as the approved prototype on `prototype/pill-motion`, with line icons and no emoji. The Settings preview is the same component as the real pill.
-- **Problem:** Long text is cut off, the thumbs buttons can fall outside the window, Stop can stop taking clicks after 10:00, the glass fades when buttons appear, Card's meeting pill shows only a warning icon, the preview doesn't look like the pill, and a state change swaps the whole pill at once.
-- **Not asked (later slices):** the 480 × 170 window and anchoring per Position (#577), the focused screen and placing again on a Position or screen change (#577), the drag and its lift (#578; a meeting pill drags as today), and the live card with its lines (#579).
-- **Unsure:** none.
+## Answered
 
 ### Q5: What the Waveform preview in Settings shows
 
-**Blocking:** no — a detail of the preview, cheap to change later
-**Impact:** the preview's trace looks different from what the owner expects — the owner — normal use — cheap
+**Answer:** 1. A fixed sample trace that doesn't move, as today's preview. Recommendation taken. (user)
 
 Settings has no microphone input, so the Waveform preview of Listening needs levels from somewhere.
 
@@ -22,7 +13,24 @@ Settings has no microphone input, so the Waveform preview of Listening needs lev
 
 **Recommendation:** 1. A still sample trace: the preview shows the look, and a moving trace in Settings draws the eye away from the controls.
 
-## Answered
+### Q4: The goal, in my words (slice 1)
+
+**Answer:** Confirmed as written. (user)
+
+- **Goal:** In every state, the pill draws inside today's window and every button on it takes clicks, also after the clock gets a new digit. It changes state on springs with no jump in size. It comes in two styles, Capsule and Waveform, built the same as the approved prototype on `prototype/pill-motion`, with line icons and no emoji. The Settings preview is the same component as the real pill.
+- **Problem:** Long text is cut off, the thumbs buttons can fall outside the window, Stop can stop taking clicks after 10:00, the glass fades when buttons appear, Card's meeting pill shows only a warning icon, the preview doesn't look like the pill, and a state change swaps the whole pill at once.
+- **Not asked (later slices):** the 480 × 170 window and anchoring per Position (#577), the focused screen and placing again on a Position or screen change (#577), the drag and its lift (#578; a meeting pill drags as today), and the live card with its lines (#579).
+- **Unsure:** none.
+
+### Q6: Coverage topics for slice 1
+
+**Answer:** None applies beyond what the issue settles; each ruled out in one line below. (user, told in the round of Q4)
+
+- Empty, loading, error and first-run states: every one is a row of the issue's state table.
+- Partial failure, crash or quit partway: the pill draws state only; a quit works as today.
+- Data an older Myna wrote: a stored `orb` or `card` reads as `capsule`; keys and values `capsule`, `wave` stay; no database change.
+- A second press or run while busy: nothing new can be pressed or be in progress; the states come from the same events as today.
+- New states: none beyond the table's rows, which the issue and the prototype define in full.
 
 ### Q3: Build the same design as the prototype, with icons
 
