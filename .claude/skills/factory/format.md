@@ -38,6 +38,7 @@ Committed. The lasting record of the job.
 | `build.md` | factory-builder | One `## Round <n>` per build round: [formats/build.md](formats/build.md) |
 | `review-<n>.md` | foreman | The review record for build round `n`: [formats/review.md](formats/review.md) |
 | `ledger.md` | `pnpm factory:ledger`, committed by the foreman | The job's numbers, made in step 7: [formats/ledger.md](formats/ledger.md) |
+| `retro.md` | factory-retro, committed to `main` by the foreman | The job's misses and at most 3 proposals, once the job is merged or abandoned: [formats/retro.md](formats/retro.md) |
 | `exhibits/*.png` | prototype, review | Screenshots, `<route>-<state>-<theme>.png` |
 
 Write the prose of every pack file with [`factory-write`](../factory-write/SKILL.md). The formats on this page and in [formats/](formats/) stay as written: the frontmatter, the headings, the tables' columns, `**Answer:**` and the superseded tag.

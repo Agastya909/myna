@@ -15,7 +15,8 @@ Issues live in this repo's GitHub Issues. Use `gh`. Triage roles are labels with
 | Split into child jobs | one `gh issue create` per child, each body starting `Part of #<n>`, same milestone |
 | Cut scope | first `gh issue list --state open --milestone "<milestone>" --search "\"Cut from #<n>\" in:body" --json number,url,body` and keep only the issues whose body starts `Cut from #<n>`; when one is left, an earlier session made it: use its link and create nothing. Otherwise one `gh issue create --label needs-triage` holding the dropped part, its body starting `Cut from #<n>`, same milestone |
 | Backlog | `gh issue list --state open --limit 500 --json number,title,labels,milestone,updatedAt` |
+| File a proposal | first `gh issue list --state all --search "\"Retro: #<id> P<n>\" in:body" --json number,body` and keep only an issue whose body holds the line `Retro: #<id> P<n>`; when one is left, an earlier run made it: use its number and create nothing. Otherwise `gh issue create --title "Factory: <the change>" --milestone "<retro_milestone>" --label ready-for-agent --body-file <body>`, the body holding the change, the file, the evidence links, the job ids, the line `Pattern: <tag>` and the marker line `Retro: #<id> P<n>`. Links and paraphrases only, as in `retro.md`. |
 
 Issue bodies are public. Never paste local paths, secrets, or anything from local files (`.scratch/`, `factory/state/`) that the user hasn't seen in the issue text first.
 
-Write each issue body that *Create from free text*, *Slices*, *Split into child jobs* and *Cut scope* make with [`factory-write`](../../factory-write/SKILL.md).
+Write each issue body that *Create from free text*, *Slices*, *Split into child jobs*, *Cut scope* and *File a proposal* make with [`factory-write`](../../factory-write/SKILL.md).

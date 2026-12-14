@@ -1,7 +1,7 @@
 ---
 name: factory
 description: Software factory. Takes a feature request or issue through spec (interviewing the user), a spec review that loops until it finds no likely gap (at most `max_enrich_cycles` before the owner decides), a proof that runs the spec's assumptions, failing tests written and frozen first, build, one limited review, PR and a risk-gated merge, each job on its own worktree. Use when the user types /factory, or asks to "send this to the factory", "factory this", or to continue, approve or check a factory job.
-argument-hint: "<request | issue> [--model stage=model] | <id> | approve <id> | status [<id>] | ask <query>"
+argument-hint: "<request | issue> [--model stage=model] | <id> | approve <id> | status [<id>] | retro <id> | retros | file <id> P<n>… | ask <query>"
 ---
 
 # Factory
@@ -20,10 +20,15 @@ Every setting this skill takes from `config.md` (the tracker, the models, `auto_
 | `/factory <id>` | Continue the job: read its `state.md` and pack, then ask its open questions, resume a stage that stopped, or retry a `rounds-exhausted` job with the user's notes. |
 | `/factory approve <id>` | Merge a medium or high PR after the user's review (step 7). |
 | `/factory status` | One line per job from `factory/state/*/state.md` in the main checkout: id, title, stage, waiting, risk, round. |
+| `/factory retro <id>` | Run the retro of a finished job (*Retro of a finished job*). |
+| `/factory retros` | Run `pnpm factory:retros` and show its output: each pattern with the jobs that show it, and each filed fix's counts before and after its merge. |
+| `/factory file <id> P<n>…` | File the named proposals of the job's `retro.md` as issues ([stages/7-merge.md](stages/7-merge.md), *Filing proposals*). Running it again creates no issue twice. |
 
 Flags: `--model <stage>=<model>` (repeatable) beats the config.
 
 Free text in the chat that answers a job's open questions counts as answers: you don't need a command.
+
+**Retro of a finished job.** `git -C <main checkout> fetch origin`, then find the pack folder `docs/factory/<id>-*` on `origin/main`, or the slug in `state.md`. The job is merged when `git cat-file -e origin/main:<pack>/spec.md` succeeds. It is abandoned when its `state.md` says `abandoned`, or `<pack>/retro.md` on `origin/main` says `ended: abandoned`. Otherwise print one line that the job is not finished, and run nothing. For a finished job, run *The retro run* ([stages/7-merge.md](stages/7-merge.md)) as `merged` or `abandoned`, then show its result as step 7.4 does. A rerun replaces the job's `retro.md` and keeps each proposal that has a `filed` number.
 
 ## Every step
 
@@ -41,7 +46,7 @@ Free text in the chat that answers a job's open questions counts as answers: you
 
 ## Receipts
 
-`factory-spec`, `factory-enrich`, `factory-prover`, `factory-test-writer`, `factory-builder`, the research subagent and the diagnosis subagent write their full output into the job's files themselves and return only a receipt:
+`factory-spec`, `factory-enrich`, `factory-prover`, `factory-test-writer`, `factory-builder`, `factory-retro`, the research subagent and the diagnosis subagent write their full output into the job's files themselves and return only a receipt:
 
 ```
 status: pass | fail | blocked
@@ -82,7 +87,7 @@ Each stage's rules are in their own file. Read a stage's file when the job enter
 | 6. PR | `pr` | [stages/6-pr.md](stages/6-pr.md) |
 | 7. Merge | `pr` | [stages/7-merge.md](stages/7-merge.md) |
 
-Sections other rules name by title: *Diagnosis* is [stages/diagnosis.md](stages/diagnosis.md); *A failing gate at step 6.1 or 7.1* and *A changed answer* are in [stages/7-merge.md](stages/7-merge.md).
+Sections other rules name by title: *Diagnosis* is [stages/diagnosis.md](stages/diagnosis.md); *A failing gate at step 6.1 or 7.1*, *A changed answer*, *The retro run*, *The proposals question* and *Filing proposals* are in [stages/7-merge.md](stages/7-merge.md).
 
 ## Jobs that change no code
 
@@ -90,4 +95,4 @@ A job whose output is data, docs or issues (for example, a migration) still runs
 
 ## Abandoning
 
-When the user drops a job: tracker *Abandoned*, `state.md` stage `abandoned`, `wt remove` the worktree. The branch and pack stay on the remote as the record. An abandoned job gets no ledger. Then suggest the next job as in step 7.6.
+When the user drops a job: tracker *Abandoned*, `state.md` stage `abandoned`, then run *The retro run* ([stages/7-merge.md](stages/7-merge.md)) as `abandoned`, before `wt remove` the worktree. The retro reads the pack from the remote job branch, and its `retro.md` reaches `main` alone in the pack folder. A failed retro changes nothing here (step 7 of *The retro run*). The branch and pack stay on the remote as the record. An abandoned job gets no ledger. Then show the proposals question (*The proposals question*) and suggest the next job as in step 7.7.
