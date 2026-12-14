@@ -24,7 +24,7 @@ Settings has no microphone input, so the Waveform preview of Listening needs lev
 
 ### Q6: Coverage topics for slice 1
 
-**Answer:** None applies beyond what the issue settles; each ruled out in one line below. (user, told in the round of Q4)
+**Answer:** None applies beyond what the issue settles; each ruled out in one line below. (user)
 
 - Empty, loading, error and first-run states: every one is a row of the issue's state table.
 - Partial failure, crash or quit partway: the pill draws state only; a quit works as today.
