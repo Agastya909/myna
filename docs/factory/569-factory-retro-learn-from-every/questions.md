@@ -1,5 +1,18 @@
 ## Open
 
+### Q22: The build rounds are used up with one blocking finding: how to go on?
+
+**Blocking:** yes — the job can't reach the PR with a blocking finding open.
+
+**Impact:** without the fix, every retro of a job with no ledger gets a wrong start date — the owner — the whole backfill.
+
+Review round 2 found F5: one line of the retro agent's step 4 names the wrong source for `started`. The fix is that one line. The gate runs again before the PR in any case (step 6.1).
+
+- (a) One more round: the builder fixes the line, and the review checks that line only.
+- (b) Stop the job.
+
+Recommendation: (a).
+
 ## Answered
 
 ### Q21: The proof found A2 wrong: how should the retro pick out the owner's messages?
