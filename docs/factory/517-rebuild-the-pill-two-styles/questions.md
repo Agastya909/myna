@@ -1,5 +1,46 @@
 ## Open
 
+### Q7: The prototype's greys and green against the readable-over-white rule of #506
+
+**Blocking:** no — colour values only, and a later change is a few CSS values.
+
+**Impact:** the grey words, the clock and the green check on the pill are hard to read over a white window when Glass opacity is at Clear — the user — normal use — a few CSS values.
+
+Job #506 set a rule that `tests/pill-glass-contrast.spec.ts` enforces: over a white desktop the pill's main words read at 4.5:1, and every other word and icon at 3:1, also at the clear end of Glass opacity (fill 0.63). By a rough calculation, three of the prototype's colours fall under 3:1 there: the grey of the detail and the time (`rgba(245,245,247,.62)`, about 2.8:1; today's `--hud-2` at .72 gives about 3.2:1), the green check (`#30d158`, about 2.5:1) and the words of the Off Mac chip (about 3.0:1). Q3 says the prototype wins over the issue. It doesn't say the prototype wins over #506.
+
+- (a) Keep #506's rule. Use the prototype's colours where they pass. Where one fails, use the nearest colour that passes: `--hud-2` for the grey words, and a lighter green and chip text picked by the contrast spec.
+- (b) Use the prototype's colours as they are, and lower the contrast spec's floors to what they reach.
+
+Recommendation: (a). #506 was a bug the owner reported, and the change from .62 to .72 is hard to see beside the prototype.
+
+### Q8: The Off Mac chip on the Transcribe question
+
+**Blocking:** no — a small mark on one state, and a later change is one line of markup.
+
+**Impact:** with Local as the default, the Transcribe question doesn't say that the other choice sends audio off this Mac — the user — normal use — one line of markup.
+
+Today the provider's button is followed by an icon in both orders: a cloud named "Sends audio off this Mac" for an [Endpoint](../../../GLOSSARY.md#ai) that is off-device, a laptop named "Stays on this Mac" for one on this Mac (#478). The prototype draws a text chip, "Off Mac", inside the provider's button, and only in its sample with the provider first. Its sample with Local first has a short provider name and no chip. The issue's table has the same two rows.
+
+- (a) The chip is on the provider's button whenever the Endpoint is off-device, in either order. An Endpoint on this Mac gets no mark. The chip keeps the name "Sends audio off this Mac" for screen readers.
+- (b) As the prototype's two samples: the chip only when the provider is first.
+- (c) As (a), and an Endpoint on this Mac keeps today's laptop icon, "Stays on this Mac".
+
+Recommendation: (a). `GLOSSARY.md` says an off-device feature carries its mark, and the worst case still fits in 480 points, because the order of the buttons doesn't change their total width.
+
+### Q9: What the hidden status element says
+
+**Blocking:** no — wording for VoiceOver only, and a later change is one function.
+
+**Impact:** VoiceOver reads a half sentence, such as "Call ended, Stopping in", or leaves out a hint — the user, with VoiceOver on — normal use — one function.
+
+The issue says the status element "holds only the state's words", and that the clock, the countdown and the trace are not announced. Two details lead into a countdown: "Adding in" before "12 s", and "Stopping in" before "30 s".
+
+- (a) The label and the detail, as drawn.
+- (b) The label only.
+- (c) The label and the detail, without the two details that lead into a countdown ("Adding in", "Stopping in"). A state with no drawn label (Waveform's Listening, Recording and Paused, and the hidden pill) still says its label; the hidden pill says "Recording" or "Recording paused", as today. The shortcut's keys are said by name ("Release Option Space to paste").
+
+Recommendation: (c). An error's hint and a fallback's reason are worth hearing, and a half sentence is not.
+
 ## Answered
 
 ### Q5: What the Waveform preview in Settings shows
