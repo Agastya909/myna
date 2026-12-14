@@ -226,13 +226,13 @@ test("the recording pill says Muted or Mic live, mirrored from Teams, only while
   await fakeTauri(page, `{}`);
   await page.goto("/pill");
   await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
-  const pill = page.getByRole("status");
+  const pill = page.locator(".spot.on");
   await emit(page, "meeting", { started: Date.now(), mic: "live", words: "Mic live · mirrored from Teams" });
   await expect(pill).toContainText("Mic live · mirrored from Teams");
   await emit(page, "meeting", { started: Date.now(), mic: "muted", words: "Muted · mirrored from Teams" });
   await expect(pill).toContainText("Muted · mirrored from Teams");
   await emit(page, "meeting", { started: Date.now(), mic: null, words: "Mic live" });
-  await expect(pill).toHaveText(/Recording\d+:\d+Mic live\s*$/);
+  await expect(pill).toHaveText(/Recording\s*Mic live\s*\d+:\d+/);
 });
 
 test("the recording pill shows Recording, the timer and Mic live, and goes when it stops", async ({ page }) => {
@@ -240,44 +240,57 @@ test("the recording pill shows Recording, the timer and Mic live, and goes when 
   await page.clock.install({ time: 100_000 });
   await page.goto("/pill");
   await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
-  const pill = page.getByRole("status");
+  const pill = page.locator(".spot.on");
   await expect(pill).toBeHidden();
   await emit(page, "meeting", { started: 100_000 - 65_000, mic: null, words: "Mic live" });
-  await expect(pill).toHaveText("Recording1:05Mic live");
+  await expect(pill).toHaveText(/Recording\s*Mic live\s*1:05/);
   await page.clock.runFor(1000);
-  await expect(pill).toHaveText("Recording1:06Mic live");
+  await expect(pill).toHaveText(/Recording\s*Mic live\s*1:06/);
   await emit(page, "meeting", { started: null });
   await expect(pill).toBeHidden();
 });
 
-test("the recording pill hides down to the Myna glyph, a click on it brings it back, and a drag moves the window", async ({ page }) => {
+test("the hidden pill is a row-height pill with the glyph, and a click opens it", async ({ page }) => {
   await fakeTauri(page, `{}`);
   await page.goto("/pill");
   await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
-  const pill = page.getByRole("status");
+  const pill = page.locator(".spot.on");
   await emit(page, "meeting", { started: Date.now(), mic: null, words: "Mic live" });
   await pill.getByRole("button", { name: "Hide recording pill" }).click();
-  await expect(pill).toHaveText("Recording"); // only the glyph shows; the word is for screen readers
+  await expect(pill.locator("[data-slot=indicator] [data-kind=glyph]")).toBeVisible(); // only the glyph shows
   await expect(pill.getByRole("button")).toHaveCount(0);
+  await expect(pill).not.toContainText("Recording"); // the word is for screen readers, in the status element
+  expect((await pill.locator(".hud").boundingBox())!.height).toBeCloseTo(40, 0); // today's upright bubble is gone
   await pill.locator(".hud").click();
   await expect(pill).toContainText("Mic live");
+  await expect(pill).toContainText("Recording");
+});
+
+test("a drag on a meeting pill moves the window as today", async ({ page }) => {
+  await fakeTauri(page, `{ pill_frame: () => null }`);
+  await page.goto("/pill");
+  await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
+  const pill = page.locator(".spot.on");
+  await emit(page, "meeting", { started: Date.now(), mic: null, words: "Mic live" });
+  await expect(pill).toContainText("Recording");
   const box = (await pill.locator(".hud").boundingBox())!;
   await page.mouse.move(box.x + 20, box.y + 10);
   await page.mouse.down();
   await page.mouse.move(box.x + 60, box.y + 10);
   await page.mouse.up();
   expect(await calls(page, "plugin:window|start_dragging")).toHaveLength(1);
+  expect(await calls(page, "pill_drag")).toEqual([]);
 });
 
 test("while the notes are being written the pill takes the mouse and a drag moves it", async ({ page }) => {
   await fakeTauri(page, `{}`);
   await page.goto("/pill");
   await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
-  const pill = page.getByRole("status");
+  const pill = page.locator(".spot.on");
   await emit(page, "meeting-notes", { id: 7, state: "transcribing", progress: 0.3, error: null });
-  await expect(pill).toContainText("Writing up your notes…");
-  // pill.rs makes the window click-through outside this rect: null would let every press fall through to the app below.
-  await expect.poll(async () => (await calls(page, "pill_hit")).at(-1)?.rect).not.toBeNull();
+  await expect(pill).toContainText("Writing up notes");
+  // pill.rs makes the window click-through outside these rects: none would let every press fall through to the app below.
+  await expect.poll(async () => (await calls(page, "pill_frame")).at(-1)?.hits?.length).toBe(1);
   const box = (await pill.locator(".hud").boundingBox())!;
   await page.mouse.move(box.x + 20, box.y + 10);
   await page.mouse.down();
@@ -291,7 +304,7 @@ test("Stop on the recording pill asks once, so a stray click can't end the meeti
   await page.clock.install({ time: 100_000 });
   await page.goto("/pill");
   await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
-  const pill = page.getByRole("status");
+  const pill = page.locator(".spot.on");
   await emit(page, "meeting", { started: 100_000, mic: null, words: "Mic live" });
   await pill.getByRole("button", { name: "Stop recording" }).click();
   expect(await calls(page, "call_stop")).toEqual([]);
@@ -307,12 +320,12 @@ test("Pause on the recording pill pauses it, says Paused, and Resume picks it ba
   await fakeTauri(page, `{ meeting_pause: () => {} }`);
   await page.goto("/pill");
   await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
-  const pill = page.getByRole("status");
+  const pill = page.locator(".spot.on");
   const started = Date.now();
   await emit(page, "meeting", { started, mic: null, words: "Mic live" });
   await pill.getByRole("button", { name: "Pause recording" }).click();
   expect(await calls(page, "meeting_pause")).toEqual([{ paused: true }]);
-  await expect(pill).toHaveText(/^Paused\d+:\d+\s*$/);
+  await expect(pill).toHaveText(/Paused\s*\d+:\d+/);
   await emit(page, "meeting", { started, mic: "paused", words: "Paused" }); // the backend confirms
   await pill.getByRole("button", { name: "Resume recording" }).click();
   expect(await calls(page, "meeting_pause")).toEqual([{ paused: true }, { paused: false }]);
@@ -324,12 +337,11 @@ test("after Stop the pill shows the notes being written with progress, then Note
   await page.clock.install({ time: 100_000 });
   await page.goto("/pill");
   await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
-  const pill = page.getByRole("status");
+  const pill = page.locator(".spot.on");
   await emit(page, "meeting-notes", { id: 7, state: "transcribing", progress: 0, error: null });
-  await expect(pill).toHaveText("Writing up your notes…0%");
+  await expect(pill).toHaveText(/Writing up notes\s*0%/);
   await emit(page, "meeting-notes", { id: 7, state: "transcribing", progress: 0.42, error: null });
-  await expect(pill).toHaveText("Writing up your notes…42%");
-  await expect(pill.locator(".bar i")).toHaveAttribute("style", /width: 42%/);
+  await expect(pill).toHaveText(/Writing up notes\s*42%/);
   await emit(page, "meeting-notes", { id: 7, state: "done", progress: 1, error: null });
   await expect(pill).toContainText("Notes saved");
   await page.clock.runFor(7500);
@@ -345,10 +357,10 @@ test("Open on Notes saved opens the meeting, and the dismiss button just closes 
   await emit(page, "meeting-notes", { id: 7, state: "done", progress: 1, error: null });
   await page.getByRole("button", { name: "Open" }).click();
   expect(await calls(page, "meeting_open")).toEqual([{ id: 7 }]);
-  await expect(page.getByRole("status")).toBeHidden();
+  await expect(page.locator(".spot.on")).toBeHidden();
   await emit(page, "meeting-notes", { id: 8, state: "done", progress: 1, error: null });
   await page.getByRole("button", { name: "Dismiss" }).click();
-  await expect(page.getByRole("status")).toBeHidden();
+  await expect(page.locator(".spot.on")).toBeHidden();
   expect(await calls(page, "meeting_open")).toHaveLength(1);
 });
 
@@ -357,22 +369,24 @@ test("a failure says why and stays; Try again asks the backend and the pill foll
   await page.clock.install({ time: 100_000 });
   await page.goto("/pill");
   await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
-  const pill = page.getByRole("status");
+  const pill = page.locator(".spot.on");
   await emit(page, "meeting-notes", { id: 7, state: "failed", progress: 0, error: "Download Parakeet v3 in Settings › Speech models" });
-  await expect(pill).toHaveText("Couldn’t write up your notesDownload Parakeet v3 in Settings › Speech modelsTry again");
+  await expect(pill).toContainText("Couldn’t write up notes");
+  await expect(pill).toContainText("Download Parakeet v3 in Settings › Speech models");
+  await expect(pill.getByRole("button", { name: "Try again" })).toBeVisible();
   await page.clock.runFor(60_000);
   await expect(pill).toBeVisible();
   await pill.getByRole("button", { name: "Try again" }).click();
   expect(await calls(page, "meeting_retry")).toEqual([{ id: 7 }]);
   await emit(page, "meeting-notes", { id: 7, state: "transcribing", progress: 0, error: null });
-  await expect(pill).toHaveText("Writing up your notes…0%");
+  await expect(pill).toHaveText(/Writing up notes\s*0%/);
 });
 
 test("a failure because the pick can't be read offers Open, not Try again (AC84)", async ({ page }) => {
   await fakeTauri(page, `{ meeting_open: () => {}, meeting_retry: () => {} }`);
   await page.goto("/pill");
   await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
-  const pill = page.getByRole("status");
+  const pill = page.locator(".spot.on");
   const error = "Myna couldn't read your pick for this meeting. Use Transcribe again to choose how to write it up. The file is damaged.";
   await emit(page, "meeting-notes", { id: 7, state: "failed", progress: 0, error, unread_pick: true });
   await expect(pill).toContainText(error);
@@ -388,7 +402,29 @@ test("a retry the backend refuses shows its reason", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
   await emit(page, "meeting-notes", { id: 7, state: "failed", progress: 0, error: "x" });
   await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByRole("status")).toContainText("That meeting isn't waiting to be tried again.");
+  await expect(page.locator(".spot.on")).toContainText("That meeting isn't waiting to be tried again.");
+});
+
+
+// #517 AC32: the clock gets a new digit and the pill gets wider; the Stop button still takes clicks.
+test("the click rect follows the clock from 9:59 to 10:00", async ({ page }) => {
+  await fakeTauri(page, `{ pill_frame: () => null }`);
+  await page.clock.install({ time: 1_000_000 });
+  await page.goto("/pill");
+  await expect.poll(() => page.evaluate(() => (window as any).__calls.filter((c: any) => c[0] === "plugin:event|listen").length)).toBe(13);
+  await emit(page, "meeting", { started: 1_000_000 - 598_000, mic: null, words: "Mic live" }); // 9:58 and a little
+  const hud = page.locator(".spot.on .hud");
+  await expect(hud.locator("[data-kind=clock]")).toHaveText(/^9:\d\d$/);
+  await page.waitForTimeout(300);
+  const last = async () => (await calls(page, "pill_frame")).at(-1);
+  await page.clock.runFor(2000); // 10:00
+  await expect(hud.locator("[data-kind=clock]")).toHaveText(/^10:0\d$/);
+  await page.waitForTimeout(300);
+  const b = (await hud.boundingBox())!;
+  const stop = (await page.getByRole("button", { name: "Stop recording", exact: true }).boundingBox())!;
+  const r = (await last()).hits[0];
+  expect([r[0], r[1], r[2], r[3]].every((v, i) => Math.abs(v - [b.x, b.y, b.width, b.height][i]) <= 1), "the rect is the pill's").toBe(true);
+  expect(r[0] <= stop.x + 1 && r[0] + r[2] >= stop.x + stop.width - 1, "Stop is inside the rect").toBe(true);
 });
 
 test("Browser add-on: not connected shows the steps, connected flips live, Disconnect gives a new code", async ({ page }) => {
