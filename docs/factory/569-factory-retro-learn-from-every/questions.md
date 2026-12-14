@@ -1,5 +1,18 @@
 ## Open
 
+## Answered
+
+### Q20: Keep the spec review's fixes?
+
+**Answer:** (a) Keep them all. (user)
+
+The spec review settled Q11 to Q19 from the recorded answers, without asking.
+
+- (a) Keep them all.
+- (b) Overturn the ones named.
+
+Recommendation: (a).
+
 ### Q1: The goal, in my words
 
 **Answer:** Confirmed as written below. (user)
