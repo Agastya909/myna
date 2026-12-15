@@ -8,7 +8,7 @@ use objc2::ClassType;
 use objc2_app_kit::{NSEvent, NSPanel, NSScreen, NSStatusWindowLevel, NSWindow, NSWindowCollectionBehavior as B, NSWindowStyleMask};
 use std::sync::Mutex;
 use objc2_foundation::{MainThreadMarker, NSPoint};
-use crate::storage;
+use crate::{look, storage};
 use rusqlite::Connection;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
@@ -109,31 +109,71 @@ pub fn ask(app: &AppHandle, trace: i64) {
     let _ = app.emit_to("pill", "dictation-ask", trace);
 }
 
-/// Where the pill's buttons are, in the window's CSS pixels from its top left: x, y, width, height.
-static HIT: Mutex<Option<[f64; 4]>> = Mutex::new(None);
+/// The poll's state, under one lock: the click rects (CSS pixels from the window's top left: x, y, width, height)
+/// and whether a poll thread runs. The decisions are in `set` and `pass`, so tests need no window.
+struct Poll {
+    rects: Vec<[f64; 4]>,
+    polling: bool,
+}
+static POLL: Mutex<Poll> = Mutex::new(Poll { rects: Vec::new(), polling: false });
 
-/// The page says where 👍/👎 are (`None` once they're gone). The window takes the mouse only while the
-/// pointer is over them, so the rest of it never blocks a click on the app underneath.
-#[tauri::command]
-pub fn pill_hit(app: AppHandle, rect: Option<[f64; 4]>) {
-    let start = std::mem::replace(&mut *HIT.lock().unwrap(), rect).is_none() && rect.is_some();
-    if !start {
-        return;
+/// The app's look (Liquid Glass, its tint) as `look_set` and setup last saw it, so `pill_frame` never locks the database.
+static LOOK: Mutex<Option<look::Look>> = Mutex::new(None);
+
+/// Remembers the app's look for `pill_frame`: setup fills it once, `look_set` refreshes it before it emits `look`.
+pub fn remember(l: look::Look) {
+    *LOOK.lock().unwrap() = Some(l);
+}
+
+/// Stores the click rects. True only when the caller must start the poll: there is a rect and no poll runs.
+fn set(rects: Vec<[f64; 4]>) -> bool {
+    let mut p = POLL.lock().unwrap();
+    let start = !rects.is_empty() && !p.polling;
+    p.rects = rects;
+    p.polling |= start;
+    start
+}
+
+/// The poll's pass: the rects to test, or `None` (and the poll is over) when there are none.
+fn pass() -> Option<Vec<[f64; 4]>> {
+    let mut p = POLL.lock().unwrap();
+    if p.rects.is_empty() {
+        p.polling = false;
+        return None;
     }
+    Some(p.rects.clone())
+}
+
+/// The page says where its buttons are (`hits`) and where the native glass goes (`glass`), in one message. The window
+/// takes the mouse only while the pointer is over a click rect, so the rest of it never blocks a click on the app
+/// underneath. Not `async`: Tauri then runs it on the main thread in the order the page sent it (#517, ADR 0008).
+#[tauri::command]
+pub fn pill_frame(app: AppHandle, hits: Vec<[f64; 4]>, glass: Vec<look::Glass>) {
+    if set(hits) {
+        poll(app.clone());
+    }
+    let l = LOOK.lock().unwrap().clone();
+    let tint = l.as_ref().and_then(look::tint);
+    look::glass(&app, "pill", if l.as_ref().is_some_and(look::glass_on) { glass } else { vec![] }, tint);
+}
+
+/// The thread that checks every 40 ms whether the pointer is over a click rect; it ends on the pass that finds none.
+fn poll(app: AppHandle) {
     std::thread::spawn(move || loop {
-        let r = *HIT.lock().unwrap();
+        let rects = pass();
         let a = app.clone();
+        let rects_now = rects.clone();
         let _ = app.run_on_main_thread(move || {
             let Some(w) = a.get_webview_window("pill") else { return };
             let Some(ns) = ns(&w) else { return };
-            let ignore = !r.is_some_and(|r| inside(r, NSEvent::mouseLocation(), ns.frame()));
-            if ns.ignoresMouseEvents() != ignore {
-                ns.setIgnoresMouseEvents(ignore);
+            let at = over(rects_now.as_deref().unwrap_or(&[]), NSEvent::mouseLocation(), ns.frame());
+            if let Some(take) = hover(ns.ignoresMouseEvents(), at) {
+                ns.setIgnoresMouseEvents(!take);
                 // The page can't see the pointer leave: the window stops taking the mouse first. So this tells it.
-                let _ = a.emit_to("pill", "pill-hover", !ignore);
+                let _ = a.emit_to("pill", "pill-hover", take);
             }
         });
-        if r.is_none() {
+        if rects.is_none() {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(40));
@@ -144,6 +184,16 @@ pub fn pill_hit(app: AppHandle, rect: Option<[f64; 4]>) {
 fn inside(r: [f64; 4], at: NSPoint, frame: objc2_foundation::NSRect) -> bool {
     let (x, y) = (at.x - frame.origin.x, frame.size.height - (at.y - frame.origin.y));
     x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]
+}
+
+/// Whether the pointer is over any of `rects`; never when there is none.
+fn over(rects: &[[f64; 4]], at: NSPoint, frame: objc2_foundation::NSRect) -> bool {
+    rects.iter().any(|r| inside(*r, at, frame))
+}
+
+/// `Some(take)` when the window must start (`true`) or stop (`false`) taking the mouse, else `None`.
+fn hover(ignoring: bool, over: bool) -> Option<bool> {
+    (ignoring == over).then_some(over)
 }
 
 /// Shows "Added without cleanup": the words went in as the rules left them, and `reason` says why.
@@ -199,6 +249,45 @@ mod tests {
     }
 
     // Job 518, AC47: the payloads the pill window gets, as the page reads them.
+    // #517 AC39
+    #[test]
+    fn the_pointer_is_over_any_of_several_rects() {
+        use objc2_foundation::{NSRect, NSSize};
+        let frame = NSRect::new(NSPoint::new(100.0, 50.0), NSSize::new(720.0, 100.0));
+        let (a, b) = ([10.0, 10.0, 40.0, 20.0], [200.0, 30.0, 60.0, 30.0]);
+        let (in_a, in_b, in_none) = (NSPoint::new(120.0, 130.0), NSPoint::new(330.0, 110.0), NSPoint::new(600.0, 70.0));
+        assert!(over(&[a, b], in_a, frame));
+        assert!(over(&[a, b], in_b, frame));
+        assert!(!over(&[a, b], in_none, frame));
+        assert!(!over(&[], in_a, frame), "no rect is never over");
+    }
+
+    // #517 AC40
+    #[test]
+    fn pill_hover_is_sent_only_when_the_window_starts_or_stops_taking_the_mouse() {
+        assert_eq!(hover(true, true), Some(true), "ignoring, pointer arrives: start taking the mouse");
+        assert_eq!(hover(false, false), Some(false), "taking, pointer leaves: stop taking it");
+        assert_eq!(hover(false, true), None, "moving from one rect to another: no event");
+        assert_eq!(hover(true, false), None, "nowhere near: no event");
+    }
+
+    // #517 AC41
+    #[test]
+    fn the_poll_starts_once_and_ends_when_no_rect_is_set() {
+        let (a, b) = ([1.0, 2.0, 3.0, 4.0], [5.0, 6.0, 7.0, 8.0]);
+        assert!(!set(vec![]), "no rect, no poll");
+        assert!(set(vec![a]), "the first rects start the poll");
+        assert!(!set(vec![a, b]), "no second poll while one runs");
+        assert_eq!(pass(), Some(vec![a, b]));
+        assert!(!set(vec![]));
+        assert!(!set(vec![b]), "cleared and set again before the poll's next pass: still the same poll");
+        assert_eq!(pass(), Some(vec![b]));
+        assert!(!set(vec![]));
+        assert_eq!(pass(), None, "the pass that finds no rect ends the poll");
+        assert!(set(vec![a]), "a later set starts a new poll");
+        assert_eq!(pass(), Some(vec![a]));
+    }
+
     #[test]
     fn the_pill_payloads_add_the_id_and_the_lines() {
         let listening = listening_payload(true, "Alt+Space", 300, 1_765_000_000_123);
