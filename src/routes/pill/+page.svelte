@@ -32,16 +32,18 @@
   // A finished meeting's notes: being written up, saved, or failed. Shown in the same spot once the recording is over.
   let notes = $state<{ id: number; state: "transcribing" | "done" | "failed"; progress: number; error: string | null; unread_pick?: boolean } | null>(null);
   let notesHide: ReturnType<typeof setTimeout> | undefined;
-  // A detected call (calls.rs): the offer to record it, or the countdown to a stop after it ended.
-  let call = $state<{ state: "offer"; title: string; label: string } | { state: "ending"; at: number } | null>(null);
+  // A detected call (calls.rs): the offer to record it, the countdown to a stop after it ended, the question when its app
+  // is in a call again, or a new call while the user kept recording ("fresh").
+  let call = $state<{ state: "offer" | "fresh"; title: string; label: string; saved?: boolean } | { state: "ending" | "back"; at: number } | null>(null);
   let now = $state(Date.now());
   let showPill = $state(true); // Settings › Meeting notes › Show the recording pill
   // A meeting just stopped: Local or the saved Endpoint (#478). The backend counts down and ends it; shown whatever showPill says.
   let choice = $state<SttAsk | null>(null);
   const shown = $derived<Shown | null>(
-    meetStarted !== null && call?.state === "ending" ? { state: "ending", left: Math.max(0, Math.ceil((call.at - now) / 1000)) }
+    meetStarted !== null && (call?.state === "ending" || call?.state === "back") ? { state: call.state, left: Math.max(0, Math.ceil((call.at - now) / 1000)) }
+    : meetStarted !== null && call?.state === "fresh" ? { state: "detected", title: call.title, label: call.label }
     : meetStarted !== null ? (showPill ? { state: "recording", words: meetWords, mini, paused } : null)
-    : call?.state === "offer" ? { state: "detected", title: call.title, label: call.label } // a new call wins over the question (Q21)
+    : call?.state === "offer" ? { state: "detected", title: call.title, label: call.label, saved: call.saved } // a new call wins over the question (Q21)
     : choice ? { state: "stt-ask", left: secsTo(choice.at, now) }
     : !notes ? null
     : notes.state === "transcribing" ? { state: "notes", progress: notes.progress }
@@ -79,7 +81,7 @@
   }
   const dismiss = () => (clearTimeout(notesHide), (notes = null));
   // The call's buttons: what the backend does, then the pill drops it at once.
-  const callDo = (cmd: "call_start" | "call_dismiss" | "call_keep" | "call_stop") => ((call = null), invoke(cmd).catch(() => {}));
+  const callDo = (cmd: "call_start" | "call_dismiss" | "call_keep" | "call_stop" | "call_resume" | "call_new") => ((call = null), invoke(cmd).catch(() => {}));
   // A pick: the backend writes the meeting up with it; refused only once the countdown already started the default.
   function choose(endpoint: boolean) {
     if (!choice) return;
@@ -142,7 +144,7 @@
     invoke<{ show_pill?: boolean } | null>("meeting_get").then((n) => (showPill = n?.show_pill !== false), () => {}); // missing: shown
     const tick = setInterval(() => {
       if (pill.state === "listening") secs = Math.floor((Date.now() - started) / 1000);
-      if (call?.state === "ending" || choice) now = Date.now();
+      if (call?.state === "ending" || call?.state === "back" || choice) now = Date.now();
       if (meetStarted !== null) meetSecs = Math.max(0, Math.floor((Date.now() - meetStarted) / 1000));
     }, 250);
     const un = [
@@ -241,14 +243,16 @@
   {#if shown}
     <Pill style="capsule" pill={shown} wave={[meetLevel]} secs={meetSecs}>
       {#snippet actions()}
-        <span class="acts" class:call={shown.state === "detected" || shown.state === "ending" || shown.state === "stt-ask"}>
+        <span class="acts" class:call={shown.state === "detected" || shown.state === "ending" || shown.state === "back" || shown.state === "stt-ask"}>
           <!-- Hide, Pause, then Stop last: its "Stop?" grows at the end, so nothing else moves under the pointer. -->
           {#if shown.state === "recording"}<button class="act x" aria-label="Hide recording pill" title="Hide (click it to bring it back)" onclick={() => (mini = true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg></button>
             <button class="act x" aria-label={paused ? "Resume recording" : "Pause recording"} title={paused ? "Resume" : "Pause"} onclick={pause}>
               <svg viewBox="0 0 24 24" aria-hidden="true">{#if paused}<path class="fill" d="M8 5.5v13l10.5-6.5z" />{:else}<path d="M9 6v12M15 6v12" />{/if}</svg></button>
             {#if stopAsk}<button class="act stop" aria-label="Stop recording now" onclick={stop}>Stop?</button>
             {:else}<button class="act x" aria-label="Stop recording" title="Stop" onclick={stop}><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="fill" x="7" y="7" width="10" height="10" rx="1.5" /></svg></button>{/if}
+          {:else if shown.state === "detected" && call?.state === "fresh"}<button class="act primary" onclick={() => callDo("call_new")}>New recording</button>
           {:else if shown.state === "detected"}<button class="act primary" onclick={() => callDo("call_start")}>Start notes</button>
+          {:else if shown.state === "back"}<button class="act primary" onclick={() => callDo("call_resume")}>Resume</button><button class="act quiet" onclick={() => callDo("call_new")}>New recording</button>
           {:else if shown.state === "ending"}<button class="act primary" onclick={() => callDo("call_keep")}>Keep recording</button><button class="act quiet" onclick={() => callDo("call_stop")}>Stop now</button>
           {:else if shown.state === "stt-ask" && choice}
             {@const local = choice.default === "local"}
@@ -261,7 +265,7 @@
             {#if choice.skip}<button class="act" onclick={skip}>Skip</button>{/if}
           {:else if notes?.state === "failed" && !notes.unread_pick}<button class="act" onclick={retry}>Try again</button>
           {:else}<button class="act" onclick={openNotes}>Open</button>{/if}
-          {#if shown.state !== "ending" && shown.state !== "stt-ask" && shown.state !== "recording"}
+          {#if shown.state !== "ending" && shown.state !== "back" && shown.state !== "stt-ask" && shown.state !== "recording"}
             <button class="act x" aria-label="Dismiss" onclick={() => (shown.state === "detected" ? callDo("call_dismiss") : dismiss())}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
           {/if}
         </span>

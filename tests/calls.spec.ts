@@ -40,7 +40,7 @@ test("the call ending counts down over the recording, with Keep recording and St
   await emit(page, "call", { state: "ending", at: now + 30_000 });
   const pill = page.getByRole("status").last();
   await expect(pill).toContainText("Call ended");
-  await expect(pill).toContainText("Stopping in 30 s");
+  await expect(pill).toContainText("Not recording. Stopping in 30 s");
   await page.clock.runFor(5_000);
   await expect(pill).toContainText("Stopping in 25 s");
   await page.screenshot({ path: "test-results/call-ending.png" });

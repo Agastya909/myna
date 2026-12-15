@@ -13,8 +13,10 @@
     | { state: "notes-saved" }
     | { state: "notes-failed"; reason: string }
     /** A call app holds the mic: "Meeting detected" (or "Huddle detected") and what it is, e.g. "Call in Chrome" (capsule only). */
-    | { state: "detected"; title: string; label: string }
-    /** The recorded call's app left: the stop comes in `left` seconds unless the user keeps recording (capsule only). */
+    | { state: "detected"; title: string; label: string; saved?: boolean }
+    /** The app whose call ended is in a call again: nothing is recorded until the user says which meeting it is; the stop comes in `left` seconds (capsule only). */
+    | { state: "back"; left: number }
+    /** The recorded call's app left: nothing is recorded, and the stop comes in `left` seconds unless the user keeps recording (capsule only). */
     | { state: "ending"; left: number }
     /** A meeting just stopped: Local or the saved Endpoint (the page's `actions`), else the default in `left` seconds (capsule only). */
     | { state: "stt-ask"; left: number }
@@ -62,7 +64,7 @@
   <span class="lvl" aria-hidden="true">{#each WEIGHTS as w}<i style:transform="scaleY({0.2 + 0.8 * level * w})"></i>{/each}</span>
 {/snippet}
 
-<div class="hud {style}" class:quiet class:mini={pill.state === "recording" && pill.mini} class:paused={pill.state === "recording" && pill.paused}>
+<div class="hud {style}" class:quiet class:mini={pill.state === "recording" && pill.mini} class:paused={(pill.state === "recording" && pill.paused) || pill.state === "ending" || pill.state === "back"}>
   {#if style === "card"}
     <span class="ring" class:live={pill.state === "listening"} style:--s={0.85 + 0.3 * level} style:--o={0.35 + 0.65 * level}>
       {#if pill.state === "listening"}{@render icon("mic")}{:else if pill.state === "writing" || pill.state === "cleaning"}<span class="spin"></span>{:else if pill.state === "added"}{@render icon("check")}{:else}{@render icon("warn")}{/if}
@@ -86,11 +88,13 @@
   {:else if pill.state === "notes-failed"}
     {@render icon("warn")}<span>Couldn’t write up your notes</span><span class="sub">{pill.reason}</span>{@render actions?.()}
   {:else if pill.state === "detected"}
-    <span class="live" aria-hidden="true"></span><span class="t">{pill.title}</span><span class="sub">{pill.label}</span>{@render actions?.()}
+    <span class="live" aria-hidden="true"></span><span class="t">{pill.title}</span><span class="sub">{pill.label}{#if pill.saved}{" · last recording saved"}{/if}</span>{@render actions?.()}
   {:else if pill.state === "stt-ask"}
     <span class="t">Transcribe:</span>{@render actions?.()}<span class="sub">· <time>{pill.left} s</time></span>
+  {:else if pill.state === "back"}
+    <span class="recdot" aria-hidden="true"></span><span class="t">Back in a call</span><span class="sub">Not recording. Ending in <time>{pill.left}</time> s</span>{@render actions?.()}
   {:else if pill.state === "ending"}
-    <span class="recdot" aria-hidden="true"></span><span class="t">Call ended</span><span class="sub">Stopping in <time>{pill.left}</time> s</span>{@render actions?.()}
+    <span class="recdot" aria-hidden="true"></span><span class="t">Call ended</span><span class="sub">Not recording. Stopping in <time>{pill.left}</time> s</span>{@render actions?.()}
   {:else if note}
     {@render icon("warn")}<span>{note.title}</span><span class="sub">{note.hint}</span>
   {:else if pill.state === "listening"}
@@ -126,7 +130,7 @@
   .glyph { width: 22px; height: 22px; fill: none; stroke: var(--hud-fg); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .glyph .wv { stroke: #E8572A; } /* ORANGE in scripts/tray-icons.mjs */
   .paused .glyph .wv { stroke: var(--hud-2); }
-  /* Paused: the dot and bars go grey and still. */
+  /* Paused, or the call ended: the dot and bars go grey and still. */
   .paused .recdot { background: var(--hud-2); animation: none; }
   .paused .lvl { color: var(--hud-2); }
   .recdot { width: 8px; height: 8px; border-radius: 50%; background: var(--rec); flex: none; animation: pulse 1.6s ease-in-out infinite; }
